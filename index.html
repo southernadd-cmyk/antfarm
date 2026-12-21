@@ -162,7 +162,7 @@ function setup(){
  const returning=state.day>1||state.orders.length
  const intro=returning?'Resume day '+state.day+' of your colony. Your orders are saved.':
  'You run a colony of 12 ants. Feed the brood, grow the nest and defend the queen. Take as long as you like.'
- show(returning?'Welcome back':'Your first colony',intro+' Choose a control mode. Mouse and touch work with either.',[
+ show(returning?'Welcome back':'Your first colony',intro+' One switch: wait, then press Enter. Two switches: Space moves, Enter selects. Or click any choice.',[
  ['One switch · automatic',()=>{manual=false;start()}],
  ['Two switches · manual',()=>{manual=true;start()}],
  ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
@@ -178,7 +178,7 @@ function start(){
 function guidance(){
  const s=state,d=s.day,has=k=>s.rooms.includes(k)
  if(!s.guided||s.pending||d>7)return null
- if(s.orders.length)return ['End day','Orders ready. End the day to put the ants to work. To change a decision, choose Orders, then Undo last.']
+ if(s.orders.length)return ['End day','Planned: '+s.orders.join(', ')+'. End the day to put the ants to work. To change a decision, choose Orders, then Undo last.']
  if(d<=3&&!has('Sap trap')&&d>1)return ['Build','A spider threatens the gate on day 3. Choose Build, then Sap trap. Your ants will set it before the attack.']
  if(!C.sites.some(has)&&C.available(s)>=2)return ['Build','The pantry holds eight crumbs. Choose Build, then Food and Granary. The upper bank stays dry when it rains.']
  if(d===3)return ['End day','The trap is ready. End the day and read the night report to see how the colony handles the spider.']
@@ -192,6 +192,7 @@ function tipFor(title){
  const project=state.day>1&&state.day<=3&&!state.rooms.includes('Sap trap')?'Sap trap · 3 points':'Food'
  const crop=C.sites.some(x=>state.rooms.includes(x))?'Fungus garden':'Granary · 2 points'
  if(title.startsWith('Day '))return g[0]
+ if(title.startsWith('Night '))return 'Continue'
  return ({Build:project,Food:crop,'Choose a site':'Upper bank · dry',Orders:g[0]==='Orders'?'Priorities':'',
   'Worker priorities':'Gather food','End day?':'End day','Build here?':'Confirm','Fungus garden':'Confirm','Sap trap':'Confirm'})[title]||''
 }
