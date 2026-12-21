@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AntFarm! · Scan Lab</title>
+<title>AntFarm! · Colony</title>
 <style>
 *{box-sizing:border-box}
 body{background:#102521;color:#fff6dd;font:clamp(18px,2.5vh,26px)/1.35 system-ui;margin:auto;width:min(94%,1100px)}
@@ -19,7 +19,7 @@ button:hover{border-color:white}
 #status{color:#ffcf89;font-weight:bold}
 @media(max-width:720px),(max-height:550px){main{display:block}svg{display:none}nav{grid-template-columns:repeat(2,1fr)}body{font-size:17px}header,footer{padding:10px 0}}
 </style>
-<header><strong>AntFarm!</strong>Backyard Lawn · Scan Lab</header>
+<header><strong>AntFarm!</strong>Backyard Lawn · Colony</header>
 <main><article>
 <svg viewBox="0 0 460 260" aria-hidden="true">
 <defs><g id="ant" fill="#25191a" stroke="#25191a" stroke-width="2">
@@ -34,9 +34,10 @@ button:hover{border-color:white}
 <h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
+<script src="colony.js"></script>
 <script>
 const $=s=>document.querySelector(s)
-let manual=false,voice=!!window.speechSynthesis,delay=1800,order='',pos=-1,cycles=0,paused=false,timer,reading
+let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
 const last={}
 function say(words){
  if(!voice)return
@@ -74,7 +75,7 @@ function show(title,info,choices){
  pos=-1;cycles=0;paused=false
  $('#heading').textContent=title
  $('#note').textContent=info
- $('#budget').textContent=order?'Granary · '+order+' · 2 points left':'4 pheromone points available'
+ $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · '+C.priority(state)+warning
  $('nav').replaceChildren()
  for(const [name,action] of choices){
   const b=document.createElement('button')
@@ -86,10 +87,31 @@ function show(title,info,choices){
  say(title+'. '+info+'. '+$('#budget').textContent)
  paint()
 }
+const C=Colony
+let slot=1,state=C.fresh(),warning=''
+const saveKey=()=>'antfarm.v1.'+slot
+function load(){
+ state=C.fresh()
+ warning=''
+ try{
+  const saved=JSON.parse(localStorage.getItem(saveKey()))
+  if(saved){
+   if(saved.version!==1||!Array.isArray(saved.ants)||!Array.isArray(saved.orders)||!Array.isArray(saved.rooms))throw Error()
+   state=saved
+  }
+ }catch{warning=' · Save unavailable'}
+}
+function commit(next){
+ state=next
+ try{localStorage.setItem(saveKey(),JSON.stringify(state));warning=''}
+ catch{warning=' · Unsaved'}
+}
+load()
 function setup(){
- show('Choose your controls','Try building a granary before the rain. Enter selects the highlighted choice.',[
+ show('Choose your controls','Enter selects. Choose a local colony before playing. Day '+state.day+'.',[
  ['One switch · automatic',()=>{manual=false;home()}],
  ['Two switches · manual',()=>{manual=true;home()}],
+ ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
  ['Settings',()=>settings(setup)]])
 }
 function settings(back){
@@ -102,32 +124,41 @@ function settings(back){
 }
 const back=['Back',home]
 function home(){
- show('Day 1 · Planning',order?'The builders have your order. End the day to see what happens.':'The pantry is full. Choose Build, then Food to store more crumbs.',[
- ['Advisor',()=>show('Quartermaster','The upper bank stays dry. The lower tunnel is nearer the food, but rain could spoil it.',[back,['Build',build]])],
- ['Colony',()=>show('Colony','Twelve workers, one queen and three eggs. The pantry holds eight crumbs out of eight.',[back])],
+ show('Day '+state.day+' · Planning',(C.rain(state)?'Rain tonight. ':'Dry tonight. ')+
+ (state.orders.length?'Planned: '+state.orders.join(', ')+'.':state.day===1?'Choose Build, then Food to store more crumbs.':'Workers follow your priority until you change it.'),[
+ ['Advisor',()=>show('Quartermaster',state.food<4?'Switch to Gather food. Hungry colonies stop raising brood.':'The upper bank stays dry. The lower route adds two crumbs on dry days but can lose two in rain.',[back,['Build',build]])],
+ ['Colony',colony],
  ['Build',build],
  ['Orders',orders],
- ['Forecast',()=>show('Evening rain','Water will reach the lower tunnel tonight.',[back])],
+ ['Priorities',priorities],
  ['Settings',()=>settings(home)],
- ['End day',()=>show('End day?',order?'The workers will build at the '+order+'.':'The pantry will stay full and the spare food will be lost.',[['Cancel',home],['End day',report]])]])
+ ['End day',()=>show('End day?','Workers will carry out your plan. Tomorrow starts with '+Math.min(8,C.available(state)+4)+' points.',[['Cancel',home],['End day',()=>{commit(C.resolve(state));report()}]])]])
+}
+function colony(){
+ const crew=['Build','Nurse','Rest','Forage'].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
+ show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Granaries: '+(state.rooms.join(', ')||'none')+'.',[back,...(state.report?[['Last report',report]]:[])])
+}
+function plan(x){commit(C.queue(state,x));home()}
+function priorities(){
+ show('Worker priorities','Changing costs one point. Balanced gives more rest. Tend brood raises workers faster. Gather food sends more foragers.',[back,...C.jobs.filter(x=>C.choices(state).includes(x)).map(x=>[x,()=>plan(x)]),['View orders',orders]])
 }
 function orders(){
- show('Orders',order?'Granary at the '+order+'. Undo returns two points.':'No orders yet.',[back,...(order?[['Undo granary',()=>{order='';home()}]]:[])])
+ show('Orders',state.orders.length?state.orders.join(', ')+'. Undo refunds the most recent order.':'No orders yet.',[back,...(state.orders.length?[['Undo last',()=>{commit(C.undo(state));home()}]]:[])])
 }
 function build(){
- if(order)return orders()
- show('Build','Choose a chamber category.',[['Food',food],back])
+ const can=C.sites.some(x=>C.choices(state).includes(x))
+ show('Build',can?'Choose a chamber category.':'No free site or fewer than two points left.',[...(can?[['Food',food]]:[]),back])
 }
 function food(){
- show('Food','A granary stores four more crumbs.',[['Granary · 2 points',sites],['Back',build]])
+ show('Food','A granary stores four more crumbs. Two workers build it this turn.',[['Granary · 2 points',sites],['Back',build]])
 }
 function sites(){
- show('Choose a site','The upper bank stays dry. Rain may flood the lower tunnel.',[
- ...['upper bank','lower tunnel'].map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>{order=site;home()}]])]),
+ show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain.',[
+ ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]])]),
  ['Back',food]])
 }
 function report(){
- show('Morning report',!order?'No room for the extra crumbs. The beetles sent a thank-you note. Eight crumbs stored.':order==='upper bank'?'The granary stayed dry. All twelve crumbs are safe.':'Rain spoiled two crumbs in the new granary. Ten crumbs are safe.',[['Try again',()=>{order='';home()}],['Change controls',()=>{order='';setup()}]])
+ show('Day '+(state.day-1)+' report',state.report,[['Continue',home],['Colony',colony]])
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'){paused=true;pos=-1;paint();$('#status').textContent='Keyboard navigation';return}
