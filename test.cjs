@@ -105,10 +105,12 @@ const full={...C.fresh(),rooms:[...C.sites,...Object.keys(C.facilities)],food:16
 const snapshot=JSON.stringify(full)
 let frames=0
 class Probe {
+ shadowMap={}
  setSize(){}
  render(scene,camera){
   frames++
-  assert.ok(camera.isOrthographicCamera)
+  assert.ok(camera.isPerspectiveCamera)
+  assert.ok(scene.children.some(x=>x.isGroup&&x.children[0].geometry.attributes.position.count>50000))
   const mesh=scene.children.find(x=>x.isInstancedMesh)
   assert.ok(mesh.count>400&&mesh.count<=mesh.instanceMatrix.count)
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
