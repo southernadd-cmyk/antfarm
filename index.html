@@ -18,6 +18,7 @@ button:hover{border-color:white}
 .active:after{content:' ◀';float:right}
 #status{color:#ffcf89;font-weight:bold}
 @media(max-width:720px),(max-height:550px){main{display:block}svg{display:none}nav{grid-template-columns:repeat(2,1fr)}body{font-size:17px}header,footer{padding:10px 0}}
+@media(min-width:721px) and (max-height:800px){svg{max-height:24vh}header,footer{padding:1vh 0}nav{gap:10px}h1{margin-top:.2em}p{margin:.4em 0}}
 </style>
 <header><strong>AntFarm!</strong>Backyard Lawn · Colony</header>
 <main><article>
@@ -34,7 +35,7 @@ button:hover{border-color:white}
 <h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
-<script src="colony.js"></script>
+<script src="colony.js?v=2"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -75,7 +76,7 @@ function show(title,info,choices){
  pos=-1;cycles=0;paused=false
  $('#heading').textContent=title
  $('#note').textContent=info
- $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · '+C.priority(state)+warning
+ $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · Morale '+state.morale+' · '+C.priority(state)+warning
  $('nav').replaceChildren()
  for(const [name,action] of choices){
   const b=document.createElement('button')
@@ -123,20 +124,38 @@ function settings(back){
  ['Change controls',setup]])
 }
 const back=['Back',home]
+const goal='Finish day 7 with everyone fed, at least 4 crumbs left and 70 morale.'
+function result(){
+ const o=state.outcome
+ show(o.won?'Lawn secured':'Goal missed',goal+' You finished with '+o.food+' crumbs and '+o.morale+' morale. '+(o.fed?'Everyone ate.':'Some ants missed dinner.')+(o.won?' The queen has approved a picnic.':' Keep playing or try again.'),[['Keep playing',home],...(state.day===8?[['Day report',report]]:[]),['Restart week',restart]])
+}
+function restart(){
+ show('Start over?','This replaces colony '+slot+' and its saved progress.',[['Cancel',home],['Start again',()=>{commit(C.fresh());home()}]])
+}
+function advisor(){
+ const tip=['','Choose Build, then Food. The upper bank stays dry.',
+ 'Build a sap trap today or tomorrow to stop both invaders.',
+ 'Without a trap, lose up to five gathered crumbs. An infirmary protects morale.',
+ 'The beetle can steal six stored crumbs. A trap stops it.',
+ 'Build a trap now or replace stolen food with Gather food.',
+ 'Fill a granary. The fungus garden works during storms.',
+ 'The lower tunnel loses up to four crumbs. A garden adds two.'][state.day]||'Free play. Your colony can keep growing.'
+ show('Backyard Lawn',goal+' '+tip,[back,['Build',build],['Priorities',priorities],...(state.outcome?[['Week result',result]]:[]),['Restart week',restart]])
+}
 function home(){
- show('Day '+state.day+' · Planning',(C.rain(state)?'Rain tonight. ':'Dry tonight. ')+
- (state.orders.length?'Planned: '+state.orders.join(', ')+'.':state.day===1?'Choose Build, then Food to store more crumbs.':'Workers follow your priority until you change it.'),[
- ['Advisor',()=>show('Quartermaster',state.food<4?'Switch to Gather food. Hungry colonies stop raising brood.':'The upper bank stays dry. The lower route adds two crumbs on dry days but can lose two in rain.',[back,['Build',build]])],
+ show('Day '+state.day+(state.day<=7?' of 7':' · Free play'),(C.forecast[state.day]||(C.rain(state)?'Rain tonight.':'Dry tonight.'))+
+ (state.orders.length?' Planned: '+state.orders.join(', ')+'.':state.day<=7?' '+goal:''),[
+ ['Advisor',advisor],
  ['Colony',colony],
  ['Build',build],
  ['Orders',orders],
  ['Priorities',priorities],
  ['Settings',()=>settings(home)],
- ['End day',()=>show('End day?','Workers will carry out your plan. Tomorrow starts with '+Math.min(8,C.available(state)+4)+' points.',[['Cancel',home],['End day',()=>{commit(C.resolve(state));report()}]])]])
+ ['End day',()=>show('End day?','Workers will carry out your plan. Tomorrow starts with '+Math.min(8,C.available(state)+4)+' points.',[['Cancel',home],['End day',()=>{commit(C.resolve(state));if(state.day===8)result();else report()}]])]])
 }
 function colony(){
- const crew=['Build','Nurse','Rest','Forage'].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
- show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Granaries: '+(state.rooms.join(', ')||'none')+'.',[back,...(state.report?[['Last report',report]]:[])])
+ const crew=['Build','Nurse','Rest','Forage','Shelter'].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
+ show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,...(state.report?[['Last report',report]]:[])])
 }
 function plan(x){commit(C.queue(state,x));home()}
 function priorities(){
@@ -147,13 +166,15 @@ function orders(){
 }
 function build(){
  const can=C.sites.some(x=>C.choices(state).includes(x))
- show('Build',can?'Choose a chamber category.':'No free site or fewer than two points left.',[...(can?[['Food',food]]:[]),back])
+ const extra=Object.entries(C.facilities).filter(([x])=>C.choices(state).includes(x)).map(([x,info])=>
+  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]])])
+ show('Build',can||extra.length?'Each project takes two workers this turn.':'No projects available. Check orders or bank points for tomorrow.',[...(can?[['Food',food]]:[]),...extra,back])
 }
 function food(){
  show('Food','A granary stores four more crumbs. Two workers build it this turn.',[['Granary · 2 points',sites],['Back',build]])
 }
 function sites(){
- show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain.',[
+ show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain or four in a storm.',[
  ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]])]),
  ['Back',food]])
 }

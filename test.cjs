@@ -23,6 +23,25 @@ for(const manual of [false,true]){
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Cancel','Lower tunnel · flood risk','Confirm','End day','End day'])pick(name)
  assert.match(nodes['#note'].textContent,/Flood lost/)
  pick("Continue");assert.match(nodes["#heading"].textContent,/Day 2/)
+ pick('Build');pick('Sap trap · 3 points');pick('Confirm')
+ for(let day=2;day<=7;day++){
+  pick('End day');pick('End day')
+  if(day<7)pick('Continue')
+ }
+ assert.equal(nodes['#heading'].textContent,'Goal missed')
+ pick('Keep playing')
+ assert.match(nodes['#heading'].textContent,/Day 8/)
+ pick('Advisor');pick('Restart week');pick('Cancel')
+ assert.match(nodes['#heading'].textContent,/Day 8/)
+ pick('Advisor');pick('Restart week');pick('Start again')
+ assert.match(nodes['#heading'].textContent,/Day 1 of 7/)
+ for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm','End day','End day','Continue','Build','Sap trap · 3 points','Confirm'])pick(name)
+ for(let day=2;day<=7;day++){
+  pick('End day');pick('End day')
+  if(day<7)pick('Continue')
+ }
+ assert.equal(nodes['#heading'].textContent,'Lawn secured')
+ pick('Day report');assert.match(nodes['#note'].textContent,/Storm/)
  console.log(manual?'Manual passed':'Automatic passed')
 }
 
@@ -55,3 +74,24 @@ for(let seed=0;seed<60;seed++){
  assert.ok(s.ants.length>12&&s.ants.length<=24)
 }
 console.log('3600 simulated days passed')
+
+function week(plan){
+ let s=C.fresh()
+ for(let i=0;i<7;i++){
+  s=C.resolve(plan[i]?C.queue(s,plan[i]):s)
+  if(i<6)assert.equal(s.outcome,undefined)
+ }
+ assert.deepEqual(C.resolve(s).outcome,s.outcome)
+ return s
+}
+assert.equal(week([]).outcome.won,false)
+assert.equal(week(['upper bank']).outcome.won,false)
+for(const plan of [['upper bank','Sap trap'],['upper bank','Dormitory','Fungus garden'],
+ ['lower tunnel','Sap trap','Fungus garden'],['upper bank','Infirmary','Fungus garden']]){
+ assert.equal(week(plan).outcome.won,true)
+}
+const trap=C.resolve(C.queue(start,'Sap trap'))
+assert.equal(C.capacity(trap),8)
+assert.ok(!C.choices(trap).includes('Sap trap'))
+assert.equal(C.resolve(C.resolve(trap)).report.includes('Spider trapped'),true)
+console.log('Backyard Lawn scenarios passed')
