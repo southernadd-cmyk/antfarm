@@ -4,7 +4,20 @@ A turn-based game for Switch Game Hub. Look through the glass at a colony under 
 
 The player sets priorities. Individual ants choose jobs and routes. The colony waits as long as the player needs. The humour comes from ants taking office politics very seriously. “The committee has agreed to stop storing lunch in the corridor.”
 
-## Proposed development sequence
+## Play Backyard Lawn
+
+Open index.html with colony.js beside it. Enter selects. Choose automatic scanning or manual stepping with Space. In automatic mode Space pauses and resumes. Pick one of four local slots on the opening screen. The game saves orders and completed days when browser storage is available.
+
+Finish the seventh day with everyone fed that night, at least four crumbs in reserve and morale of 70 or more. Check Advisor for forecasts, tips and a confirmed restart. Each project uses two workers for one day and takes effect that same day. Review Orders to refund the last decision before ending the day.
+
+- Days 1–3 bring rain and then a spider. A sap trap blocks both invaders for the week. An infirmary protects morale from bites but workers still lose foraging time.
+- Days 4–5 bring a beetle that can take six stored crumbs. A fungus garden produces two crumbs daily. A dormitory adds three morale daily.
+- Days 6–7 give one day to stock up before the storm stops outdoor gathering. A lower granary can lose four crumbs in the storm. The upper bank stays dry.
+- Continue in free play after either result. The week result stays available under Advisor. Existing saves beyond day seven without a result stay in free play.
+
+Run `node test.cjs` for simulated switch journeys and seeded simulation checks.
+
+## Development sequence
 
 1. **AF00 · Scan Lab** — Try one day with sample data. Build → Food → Granary → site → Confirm. Test cancelling, undoing, hearing the report and ending the day. Count selections and advances separately. Record missed stops, waiting, fatigue and whether players can recover unaided. Test real switches before committing to the menu structure.
 2. **AF01 · Colony rules** — Implement a seeded graph of chambers and tunnels. Forecast → plan → resolve → report. Validate and log orders, refund undo, bank unused points up to a cap and save locally per profile. Resolution must give identical results with animations skipped. Explain changes in food, brood and morale in words.
@@ -16,4 +29,4 @@ Research, seasonal campaigns, extra gardens and asynchronous shared colonies can
 
 ## Status
 
-Pre-production. Milestones are proposals. No live Hub release or accessibility certification.
+Playable AF02 prototype with static illustration. Physical switch testing and Hub integration remain open. No live Hub release or accessibility certification.
