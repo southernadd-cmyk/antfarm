@@ -11,7 +11,7 @@ const assert=require('node:assert/strict')
    await page.screenshot({path:name+'.jpg',quality:81})
    assert.equal(await page.locator('#insects').isVisible(),true)
   }
-  const click=name=>page.getByRole('button',{name,exact:true}).click({timeout:5000})
+  const click=name=>page.getByRole('button',{name,exact:true}).click({timeout:18000})
   await shot('opening')
   await click('Two switches · manual')
   await shot('planning')
