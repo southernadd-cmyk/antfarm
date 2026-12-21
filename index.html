@@ -48,8 +48,8 @@ footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=6"></script>
-<script src="colony.js?v=6"></script>
+<script src="farm.js?v=7"></script>
+<script src="colony.js?v=7"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -96,7 +96,7 @@ function show(title,info,choices,view){
  pos=-1;cycles=0;paused=false
  $('#heading').textContent=title
  $('#note').textContent=info
- $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · Morale '+state.morale+' · '+C.priority(state)+warning
+ $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · Morale '+state.morale+' · Materials '+C.materials(state)+' · Water '+(state.water??6)+' · Rating '+(state.rating??0)+warning
  $('nav').replaceChildren()
  for(const [name,action] of choices){
   const b=document.createElement('button')
@@ -155,10 +155,10 @@ const back=['Back',home]
 const goal='Finish day 7 with everyone fed, at least 4 crumbs left and 70 morale.'
 function result(){
  const o=state.outcome
- show(o.won?'Lawn secured':'Goal missed',goal+' You finished with '+o.food+' crumbs and '+o.morale+' morale. '+(o.fed?'Everyone ate.':'Some ants missed dinner.')+(o.won?' The queen has approved a picnic.':' Keep playing or try again.'),[['Keep playing',home],...(state.day===8?[['Day report',report]]:[]),['Restart week',restart]])
+ show(o.won?'Lawn secured':'Goal missed',goal+' You finished with '+o.food+' crumbs and '+o.morale+' morale. '+(o.fed?'Everyone ate.':'Some ants missed dinner.')+(o.won?' The queen has approved a picnic.':' Keep playing or try again.'),[['Keep playing',home],...(state.day===8?[['Day report',report]]:[]),['Restart colony',restart]])
 }
 function restart(){
- show('Start over?','This replaces colony '+slot+' and its saved progress.',[['Cancel',home],['Start again',()=>{commit(C.fresh());home()}]])
+ show('Start over?','This replaces colony '+slot+' and all its saved progress.',[['Cancel',home],['Start again',()=>{commit(C.fresh());home()}]])
 }
 function advisor(){
  const tip=['','Choose Build, then Food. The upper bank stays dry.',
@@ -168,18 +168,101 @@ function advisor(){
  'Build a trap now or replace stolen food with Gather food.',
  'Fill a granary. The fungus garden works during storms.',
  'The lower tunnel loses up to four crumbs. A garden adds two.'][state.day]||'Free play. Your colony can keep growing.'
- show('Backyard Lawn',goal+' '+tip,[back,['Build',build],['Priorities',priorities],...(state.outcome?[['Week result',result]]:[]),['Restart week',restart]])
+ const suggestions=[
+ ['General',['Train Soldier','Academy','Barracks','Watchtower']],
+ ['Foreman',state.sick?['Infirmary','Dig west gallery','Midden']:['Dig east gallery','Scent Lab','Gym','Dig west gallery']],
+ ['Quartermaster',state.water<3?['Collect dew']:['Fungus garden','Drain','Mess Hall','Dormitory']]]
+ const advice=suggestions.map(([name,items])=>{
+  const k=items.find(x=>!C.locked(state,x))
+  return k?option(k,advisor,name+' · '+k):[name,()=>show(name,'No affordable recommendation. Bank points or bring back materials.',[['Back',advisor]])]
+ })
+ show('Advisor',state.sick?'Mites reduce production. An Infirmary cures one case each night. A Midden prevents new cases.':state.day>7?C.objective+' '+briefing():goal+' '+tip,[back,...advice,['Royal charter',campaign],['Settings',()=>settings(home)],['Restart colony',restart]])
+}
+function briefing(){
+ const d=state.day,scouted=state.rooms.includes('Watchtower')||C.enlisted(state).some(a=>a.caste==='Scout')
+ const forecast=Array.from({length:scouted?3:2},(_,i)=>C.threat(d+i)?(i?'Day '+(d+i):'Today')+' · '+C.threat(d+i):'').filter(Boolean)
+ return forecast.join('. ')||'No threats sighted.'
+}
+function dusk(){
+ const [title,story]=C.events[state.pending]
+ const list=C.responses(state).map(([name,f,m,h,,w=0])=>[name,()=>{
+  const effects=[[f,'food'],[m,'materials'],[h,'morale'],[w,'water']].filter(([v])=>v).map(([v,k])=>(v>0?'+':'')+v+' '+k)
+  show(name,effects.join(', ')||'Keep your supplies.',[['Cancel',dusk],['Confirm',()=>{commit(C.respond(state,name));report()}]])
+ }])
+ show(title,story+' Only affordable responses are shown.',list)
 }
 function home(){
- show('Day '+state.day+(state.day<=7?' of 7':' · Free play'),(C.forecast[state.day]||(C.rain(state)?'Rain tonight.':'Dry tonight.'))+
- (state.orders.length?' Planned: '+state.orders.join(', ')+'.':state.day<=7?' '+goal:''),[
- ['Advisor',advisor],
- ['Colony',colony],
- ['Build',build],
- ['Orders',orders],
- ['Priorities',priorities],
- ['Settings',()=>settings(home)],
- ['End day',()=>show('End day?','Workers will carry out your plan. Tomorrow starts with '+Math.min(8,C.available(state)+4)+' points.',[['Cancel',home],['End day',()=>{commit(C.resolve(state));if(state.day===8)result();else report()}]])]])
+ if(state.pending)return dusk()
+ const d=state.day
+ const current=state.orders.length?'Planned: '+state.orders.join(', ')+'.':
+  state.sick?'Mites are costing '+state.sick+' food and morale each day. See Advisor.':!state.water&&state.day>7?'Dry taps cost ten morale and three food. Choose Orders then Collect dew.':d===1?'Build an Academy to train defenders or a Granary to stockpile food.':
+  d===2&&state.rooms.includes('Academy')?'Train a Soldier today to meet the spider.':
+  d<=7?goal:d<=40?'Sites '+(state.visits||[]).length+'/5. Rating '+(state.rating||0)+'/60. Need 70 morale, 4 food and 4 water.':'Free play. The queen has declined retirement.'
+ show('Day '+d+' · '+C.season(state),briefing()+' '+current,[
+ ['Advisor',advisor],['Colony',colony],['Build',build],['Train & defend',army],
+ ['Orders',orders],['Expeditions',trips],['End day',endDay]])
+}
+function endDay(){
+ show('End day?',briefing()+' '+(state.orders.join(', ')||'No new orders.')+' Bank up to eight points for tomorrow.',[['Cancel',home],['End day',()=>{
+  const next=C.resolve(state)
+  commit(next)
+  if(state.pending)dusk()
+  else if(state.day===8)result()
+  else if(state.day===41)campaign()
+  else report()
+ }]])
+}
+function campaign(){
+ const c=state.campaign
+ show(c?(c.won?'Royal charter earned':'Charter deferred'):'Royal charter',C.objective+' '+(c?'At inspection: '+c.visits+' sites, '+c.rating+' rating, '+c.morale+' morale, '+c.food+' food, '+c.water+' water.': 'Earn rating from construction, repelling attacks, research and new places.'),[back,['Expeditions',trips],['Research',research],...(state.report?[['Last report',report]]:[])])
+}
+function option(k,previous,label=k){
+ return [label,()=>{
+  const why=C.locked(state,k)
+  const info=C.moves[k]||C.facilities[k]
+  const price=C.materials(state)-C.materials({...state,orders:[...state.orders,k]})
+  show(k,(why||'Cost: '+C.cost(k)+' points'+(price?' and '+price+' materials':'')+'.')+' '+info,
+   why?[['Back',previous]]:[['Cancel',previous],['Confirm',()=>plan(k)]],C.facilities[k]?k:'Nest')
+ }]
+}
+function army(){
+ const t=C.enlisted(state)
+ show('Train & defend',(t.map(a=>a.caste).join(', ')||'No recruits yet.')+' Base strength '+t.reduce((v,a)=>v+C.strength(a),0)+'. Soldiers add one, Majors three. Scouts extend forecasts. '+briefing(),[
+  back,...Object.keys(C.lessons).map(k=>option(k,army)),option('Rally patrol',army),['Military buildings',military],['Threat guide',guide]])
+}
+function guide(){
+ show('Threat guide','Spider needs 1 defence, wasps and beetles 3, raiders 5. A staffed Barracks or Watchtower adds 1 each. A Drain stops hosepipes. A Decoy fools wasps.',[['Back',army],['Build',build]])
+}
+function trips(){
+ const visited=state.visits||[]
+ show('Expeditions',visited.length+' of 5 sites visited. Each new site earns six rating. Escorts leave the gate for one day. Scouts go too.',[back,...Object.keys(C.places).map(k=>option(k,trips,k+(visited.includes(k)?' · visited':''))),['Royal charter',campaign]],'Trails')
+}
+function research(){
+ show('Research','Open the east gallery and build a Scent Lab. Each permanent discovery costs two points and two materials.',[back,...Object.keys(C.studies).map(k=>option(k,research,k+(state.research?.includes(k)?' · done':'')))])
+}
+function military(){
+ catalogue('Military buildings',['Academy','Barracks','Watchtower','Gym','Acid sprayer','Decoy'],military)
+}
+function catalogue(title,items,menu){
+ const available=items.filter(x=>!state.rooms.includes(x)&&!state.orders.includes(x))
+ show(title,available.length?'Choose a project to check the site and cost. Two ants build each room.':'All projects in this group are built or planned.',[['Back',build],...available.map(x=>option(x,menu))],'Nest')
+}
+function west(){catalogue('West gallery',C.wings['Dig west gallery'],west)}
+function east(){catalogue('East gallery',C.wings['Dig east gallery'],east)}
+function care(){catalogue('Care & rest',['Dormitory','Infirmary','Grooming Spa','Mess Hall','Pheromone Club','Midden'],care)}
+function build(){
+ const galleries=Object.keys(C.wings).map((k,i)=>state.rooms.includes(k)?[i?'East gallery':'West gallery',i?east:west]:option(k,build))
+ show('Build','Dig west for food and welfare. Dig east for research, the Gym and traps. Each gallery returns three materials.',[
+  ['Food',food],['Military buildings',military],['Care & rest',care],...galleries,
+  ...(!state.rooms.includes('Sap trap')?[option('Sap trap',build,'Sap trap · 3 points')]:[]),back],'Nest')
+}
+function food(){
+ show('Food','A granary stores four more crumbs. The ranch uses water. A garden grows food even in storms.',[
+  ...(C.sites.some(x=>C.choices(state).includes(x))?[['Granary · 2 points',sites]]:[]),
+  ...['Fungus garden','Aphid Ranch'].filter(x=>!state.rooms.includes(x)).map(x=>option(x,food)),['Back',build]])
+}
+function ledger(){
+ show('Night ledger',(state.dispatch||[]).join(' ')||'Nothing to report. The minutes have been approved without being read.',[['Back',report],['Plan next day',home],['Train & defend',army],['Build',build]])
 }
 function watch(view='Queen'){
  farm?.camera?.(view)
@@ -190,29 +273,20 @@ function watch(view='Queen'){
 function worker(index=0){
  const a=state.ants[index],count=state.ants.length
  const details=a.trace?a.trace.slice(2,-2).join(' → ')+'. Energy '+Math.round(100*a.energy)+'%.':'No completed shift yet.'
- show('Worker '+(index+1)+' of '+count,a.job+(a.patch?' · '+a.patch:'')+'. '+details,[
+ show('Worker '+(index+1)+' of '+count,(a.caste?a.caste+' · ':'')+a.job+(a.patch?' · '+a.patch:'')+'. '+details,[
   ['Back',colony],['Next worker',()=>worker((index+1)%count)],['Previous worker',()=>worker((index+count-1)%count)],['Trail map',()=>watch('Trails')]
  ],a.patch?'Trails':a.job==='Guard'?'Entrance':a.job==='Nurse'?'Queen':'Nest')
 }
 function colony(){
  const crew=[...new Set(state.ants.map(a=>a.job))].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
- show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',()=>watch()],['Worker log',()=>worker()],...(state.report?[['Last report',report]]:[])])
+ show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',()=>watch()],['Worker log',()=>worker()],['Priorities',priorities],['Research',research],['Settings',()=>settings(home)],...(state.report?[['Last report',report]]:[])])
 }
 function plan(x){commit(C.queue(state,x));home()}
 function priorities(){
  show('Worker priorities','Changing costs one point. Balanced gives more rest. Tend brood raises workers faster. Gather food sends more foragers.',[back,...C.jobs.filter(x=>C.choices(state).includes(x)).map(x=>[x,()=>plan(x)]),['View orders',orders]])
 }
 function orders(){
- show('Orders',state.orders.length?state.orders.join(', ')+'. Undo refunds the most recent order.':'No orders yet.',[back,...(state.orders.length?[['Undo last',()=>{commit(C.undo(state));home()}]]:[])])
-}
-function build(){
- const can=C.sites.some(x=>C.choices(state).includes(x))
- const extra=Object.entries(C.facilities).filter(([x])=>C.choices(state).includes(x)).map(([x,info])=>
-  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]],x)])
- show('Build',can||extra.length?'Each project takes two workers this turn.':'No projects available. Check orders or bank points for tomorrow.',[...(can?[['Food',food]]:[]),...extra,back])
-}
-function food(){
- show('Food','A granary stores four more crumbs. Two workers build it this turn.',[['Granary · 2 points',sites],['Back',build]])
+ show('Orders',state.orders.length?state.orders.join(', ')+'. Undo refunds the most recent order.':'No orders yet.',[back,option('Collect dew',orders),['Priorities',priorities],['Research',research],['Settings',()=>settings(home)],...(state.orders.length?[['Undo last',()=>{commit(C.undo(state));home()}]]:[])])
 }
 function sites(){
  show('Choose a site','The lower route gains up to two crumbs in dry weather but can lose two in rain or four in a storm.',[
@@ -220,7 +294,7 @@ function sites(){
  ['Back',food]])
 }
 function report(){
- show('Day '+(state.day-1)+' report',state.report,[['Continue',home],['Colony',colony]])
+ show('Night '+(state.day-1),state.report+' '+(state.dispatch?.length>1?state.dispatch[0]:''),[['Continue',home],['Night ledger',ledger],['Colony',colony]])
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'){paused=true;pos=-1;paint();$('#status').textContent='Keyboard navigation';return}
