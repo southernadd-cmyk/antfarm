@@ -11,13 +11,13 @@ for(const manual of [false,true]){
  const key=k=>keydown({key:k,timeStamp:time+=250,preventDefault(){}})
  new Function('Colony','document','window','setTimeout','clearTimeout',script)(require('./colony.js'),document,{},f=>{tick=f},()=>{tick=null})
  function pick(name,step=manual){
-  assert.ok(nodes.nav.children.length<=7)
+  assert.ok(nodes.nav.children.length<=8)
   for(let i=0;i<10&&nodes['#status'].textContent!==name;i++)step?key(' '):tick()
   assert.equal(nodes['#status'].textContent,name)
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
- pick("Play independently",manual)
+ pick("Build granary");pick("Back");pick("Back");pick("Back")
  pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
@@ -52,17 +52,17 @@ for(const manual of [false,true]){
  assert.match(nodes['#heading'].textContent,/Day 12/)
  // Reproduce a returning player with a day-three infirmary order.
  for(const name of ['Advisor','Restart colony','Start again','End day','End day','Continue','End day','End day','Continue','Build','Care & rest','Infirmary','Confirm'])pick(name)
- assert.match(nodes['#note'].textContent,/spider will attack today.*ordered an infirmary.*treat bites.*End day/i)
+ assert.match(nodes['#note'].textContent,/Spider at the gate.*end the day.*Build an infirmary.*Treat bites/i)
  assert.doesNotMatch(nodes['#note'].textContent,/Planned:|Today ·/)
  pick('Build');pick('Sap trap · 3 points');pick('Confirm')
  assert.match(nodes['#note'].textContent,/defences will stop the attack/)
  pick('Orders');pick('Undo last')
- assert.match(nodes['#note'].textContent,/disrupt food gathering/)
+ assert.match(nodes['#note'].textContent,/Foragers may bring back less food/)
  // A fresh save must reach the week goal by following only the labelled hints.
  pick('Advisor');pick('Restart colony');pick('Start again')
  pick('Colony');pick('Settings');pick('Change controls')
  pick(manual?'Two switches · manual':'One switch · automatic',manual)
- pick('Guide my first days')
+ pick('Colony');pick('Settings');pick('Turn guide on');pick('Back')
  for(let count=0;count<45&&nodes['#heading'].textContent!=='Lawn secured';count++){
   const choices=nodes.nav.children.filter(b=>b.recommended)
   assert.equal(choices.length,1,nodes['#heading'].textContent)
