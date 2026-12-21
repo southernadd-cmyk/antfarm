@@ -16,7 +16,7 @@ for(const manual of [false,true]){
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
- pick("Colony");pick("Watch colony");pick("Back");pick("Back")
+ pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
  pick('Orders');pick('Undo last')
@@ -24,6 +24,7 @@ for(const manual of [false,true]){
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Cancel','Lower tunnel · flood risk','Confirm','End day','End day'])pick(name)
  assert.match(nodes['#note'].textContent,/Flood lost/)
  pick("Continue");assert.match(nodes["#heading"].textContent,/Day 2/)
+ pick("Colony");pick("Worker log");pick("Next worker");pick("Trail map");pick("Back");pick("Back")
  pick('Build');pick('Sap trap · 3 points');pick('Confirm')
  for(let day=2;day<=7;day++){
   pick('End day');pick('End day')
@@ -105,11 +106,13 @@ const full={...C.fresh(),rooms:[...C.sites,...Object.keys(C.facilities)],food:16
 const snapshot=JSON.stringify(full)
 let frames=0
 class Probe {
+ shadowMap={}
  setSize(){}
  render(scene,camera){
   frames++
-  assert.ok(camera.isOrthographicCamera)
-  const mesh=scene.children.find(x=>x.isInstancedMesh)
+  assert.ok(camera.isPerspectiveCamera)
+  assert.ok(scene.children.some(x=>x.isGroup&&x.children[0].geometry.attributes.position.count>50000))
+  const mesh=scene.children.find(x=>x.isInstancedMesh&&x.geometry.type==="SphereGeometry")
   assert.ok(mesh.count>400&&mesh.count<=mesh.instanceMatrix.count)
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
  }
@@ -144,3 +147,29 @@ Farm.mount().update(full)
 assert.equal(canvas.hidden,true)
 assert.equal(JSON.stringify(full),snapshot)
 console.log('Farm transforms, motion and fallback passed')
+
+// Controlled interventions: same weather, seed, brood and workforce.
+const visitors=(food,alarm)=>C.resolve({...C.fresh(),trails:{meadow:{food,alarm}}}).ants.filter(a=>a.patch==='meadow').length
+assert.ok(visitors(1,0)>visitors(0,0))
+assert.ok(visitors(1,1)<visitors(0,0))
+const exhausted=C.fresh()
+exhausted.ants.forEach(a=>a.energy=0)
+const resting=s=>C.resolve(s).ants.filter(a=>a.job==='Rest').length
+assert.ok(resting(exhausted)>resting(C.fresh()))
+const covered=new Set()
+for(const list of [[],['upper bank','Infirmary','Fungus garden'],['Sap trap','Dormitory']]){
+ let s=C.fresh()
+ for(let i=0;i<14;i++){
+  s=C.resolve(list[i]?C.queue(s,list[i]):s)
+  for(const a of s.ants){
+   if(!a.trace)continue
+   assert.equal(a.trace.at(-1),'Done')
+   assert.ok(a.trace.length<24)
+   assert.equal(a.trace.includes('Unload'),!!a.delivered)
+   for(const step of a.trace)covered.add(step)
+   for(const t of [0,2,7,18])assert.ok(Farm.position(a,t).slice(0,3).every(Number.isFinite))
+  }
+ }
+}
+assert.deepEqual(Object.keys(C.graph).filter(x=>!covered.has(x)),[])
+console.log('All '+covered.size+' actions reached. Trail recruitment, alarm avoidance and recovery passed.')

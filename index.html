@@ -3,40 +3,53 @@
 <title>AntFarm! · Colony</title>
 <style>
 *{box-sizing:border-box}
-body{background:#102521;color:#fff6dd;font:clamp(18px,2.5vh,26px)/1.35 system-ui;margin:auto;width:min(94%,1100px)}
-header,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:2vh 0;color:#cef2b6}
-strong{font-size:1.6em;color:#ffba68;letter-spacing:-.04em}
-main{display:grid;grid-template-columns:1fr 1.12fr;gap:3vw;align-items:center}
-article{align-self:start;min-width:0}
-.glass{width:min(100%,67vh);position:relative;aspect-ratio:31/18;max-height:39vh;margin:auto;overflow:hidden;border-radius:20px;box-shadow:0 8px 18px #04110e66}
-.glass canvas{position:absolute;inset:0;width:100%;height:100%}
-.glass:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px #d6fcf955,inset 0 0 14px #190e17aa;border-radius:inherit;background:linear-gradient(111deg,#ffffff17 15%,transparent 15% 18%,#ffffff0a 18% 25%,transparent 25%)}
-
-h1{font-size:1.55em;margin:.5em 0 0}
-p{margin:.5em 0 1em}
-nav{display:grid;gap:clamp(9px,1.6vh,18px)}
-button{font:inherit;font-weight:650;text-align:left;border:2px solid #689181;border-radius:13px;padding:.42em .8em;background:#214039;color:inherit;min-height:46px;cursor:pointer}
-button:hover{border-color:white}
-.active,button:focus-visible{outline:4px solid #ffcc65;outline-offset:2px;background:#ffe2a3;color:#142522}
-.active:after{content:' ◀';float:right}
-#status{color:#ffcf89;font-weight:bold}
-@media(max-width:720px),(max-height:550px){main{display:block}.glass{width:min(100%,39vh)}nav{grid-template-columns:repeat(2,1fr)}body{font-size:17px}header,footer{padding:10px 0}}
-@media(min-width:721px) and (max-height:800px){.glass{width:min(100%,53vh)}header,footer{padding:1vh 0}nav{gap:10px}h1{margin-top:.2em}p{margin:.4em 0}}
-@media(min-width:721px) and (min-height:551px){
- main.inspect{grid-template-columns:2.6fr 1fr}
- .inspect .glass{width:min(100%,93vh);max-height:54vh}
- .inspect #note{font-size:.95em}
+body{margin:0;background:#161611;color:#fff9e9;font:clamp(18px,2.35vh,29px)/1.34 system-ui,sans-serif;isolation:isolate}
+.glass,.glass canvas,.glass:after{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.glass{z-index:-1}
+.glass:after{content:"";background:linear-gradient(90deg,transparent 46%,#08120e8c 65%,#08120ef5 100%),linear-gradient(#060d0be6,transparent 23%,transparent 59%,#0a100df2 93%)}
+header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between}
+header{top:3vh;color:#f9cc75;letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:.82em}
+strong{font:900 italic clamp(34px,5.2vh,72px)/1 Georgia;letter-spacing:-.06em;color:#fff4da;text-transform:none}
+article{position:fixed;bottom:10vh;left:4vw;width:54vw;text-shadow:0 2px 6px black}
+h1{font:normal clamp(32px,5.4vh,69px)/1 Georgia;margin:0;outline:none}
+p{margin:.55em 0;font-weight:500;max-width:54ch}
+b{color:#ffda8b}
+nav{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:34vw;display:grid;gap:clamp(6px,1.1vh,16px)}
+button{cursor:pointer;font:inherit;font-weight:650;text-align:left;color:#fff8e6;background:linear-gradient(90deg,#17251fea,#18251d80);border:none;border-left:4px solid #d4bc824d;min-height:clamp(48px,7.2vh,91px);padding:.34em .9em}
+button:hover{background:#344a39}
+.active,button:focus-visible{background:linear-gradient(100deg,#ffe8aa,#dfa953);color:#161a12;outline:0;border-color:white;box-shadow:0 0 26px #fabd463b}
+.active:before{content:'▸  '}
+footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
+#status{color:#ffd38b;font-weight:bold}
+@media(max-width:760px) and (orientation:portrait){
+ body{font-size:clamp(16px,2.1vh,23px)}
+ .glass:after{background:linear-gradient(#07110dd4,transparent 18%,transparent 29%,#0b130fdf 48%,#08110d 100%)}
+ main{position:fixed;bottom:8vh;width:94%;left:3%;display:grid;gap:1vh}
+ article,nav{position:static;transform:none;width:auto}
+ nav{grid-template-columns:1fr 1fr;gap:6px}
+ button{padding:.32em;min-height:6vh}
+ h1{font-size:1.55em}
+ header{font-size:.64em;top:2vh}
+ footer{font-size:.72em;gap:1em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body{font-size:clamp(14px,3.7vh,18px)}
+ button{min-height:9vh;padding:.15em .45em}
+ nav{gap:3px;width:36vw}
+ h1{font-size:1.65em}
+ header{top:1vh}
+ footer{bottom:1vh}
 }
 </style>
-<header><strong>AntFarm!</strong>Backyard Lawn · Colony</header>
-<main><article>
 <div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas></div>
+<header><strong>AntFarm!</strong>Backyard Lawn</header>
+<main><article>
 <h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js"></script>
-<script src="colony.js?v=2"></script>
+<script src="farm.js?v=6"></script>
+<script src="colony.js?v=6"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -73,8 +86,13 @@ function advance(){
  }
  paint()
 }
-function show(title,info,choices){
- $('main').classList?.toggle('inspect',title==='Watch colony')
+function show(title,info,choices,view){
+ if(title!=='Watch colony'){
+  const threat=state.day===3||state.day===5
+  const camera=title==='Choose your controls'?'Queen':title==='Food'?'Pantry':
+   title==='Build'||title==='Choose a site'?'Nest':threat?'Entrance':state.rooms.length?'Nest':'Queen'
+  farm?.camera?.(view||camera)
+ }
  pos=-1;cycles=0;paused=false
  $('#heading').textContent=title
  $('#note').textContent=info
@@ -163,12 +181,22 @@ function home(){
  ['Settings',()=>settings(home)],
  ['End day',()=>show('End day?','Workers will carry out your plan. Tomorrow starts with '+Math.min(8,C.available(state)+4)+' points.',[['Cancel',home],['End day',()=>{commit(C.resolve(state));if(state.day===8)result();else report()}]])]])
 }
-function watch(){
- show('Watch colony','The queen stays with the brood. Workers repeat their last shift. Gold crumbs travel towards storage. Watching costs no time.',[['Back',colony],...(farm?.option()||[]).map(([name,toggle])=>[name,()=>{toggle();watch()}])])
+function watch(view='Queen'){
+ farm?.camera?.(view)
+ const trails=Object.entries(state.trails||{}).map(([name,s])=>name+' food '+Math.round(s.food*100)+', alarm '+Math.round(s.alarm*100))
+ const notes={Trails:trails.length?trails.join('. '):'End a day to see which paths attracted workers.',Queen:'The queen rests beside the brood.',Entrance:'Foragers pass through the gate. Watch for raiders.',Pantry:state.food+' crumbs stored across the colony.',Nest:'Inspect the tunnels and chambers. Time stands still while you watch.'}
+ show('Watch colony',view+'. '+notes[view],[['Back',colony],...Object.keys(notes).map(name=>[name,()=>watch(name)]),...(farm?.option()||[]).map(([name,toggle])=>[name,()=>{toggle();watch(view)}])])
+}
+function worker(index=0){
+ const a=state.ants[index],count=state.ants.length
+ const details=a.trace?a.trace.slice(2,-2).join(' → ')+'. Energy '+Math.round(100*a.energy)+'%.':'No completed shift yet.'
+ show('Worker '+(index+1)+' of '+count,a.job+(a.patch?' · '+a.patch:'')+'. '+details,[
+  ['Back',colony],['Next worker',()=>worker((index+1)%count)],['Previous worker',()=>worker((index+count-1)%count)],['Trail map',()=>watch('Trails')]
+ ],a.patch?'Trails':a.job==='Guard'?'Entrance':a.job==='Nurse'?'Queen':'Nest')
 }
 function colony(){
- const crew=['Build','Nurse','Rest','Forage','Shelter'].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
- show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',watch],...(state.report?[['Last report',report]]:[])])
+ const crew=[...new Set(state.ants.map(a=>a.job))].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
+ show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',()=>watch()],['Worker log',()=>worker()],...(state.report?[['Last report',report]]:[])])
 }
 function plan(x){commit(C.queue(state,x));home()}
 function priorities(){
@@ -180,15 +208,15 @@ function orders(){
 function build(){
  const can=C.sites.some(x=>C.choices(state).includes(x))
  const extra=Object.entries(C.facilities).filter(([x])=>C.choices(state).includes(x)).map(([x,info])=>
-  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]])])
+  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]],x)])
  show('Build',can||extra.length?'Each project takes two workers this turn.':'No projects available. Check orders or bank points for tomorrow.',[...(can?[['Food',food]]:[]),...extra,back])
 }
 function food(){
  show('Food','A granary stores four more crumbs. Two workers build it this turn.',[['Granary · 2 points',sites],['Back',build]])
 }
 function sites(){
- show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain or four in a storm.',[
- ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]])]),
+ show('Choose a site','The lower route gains up to two crumbs in dry weather but can lose two in rain or four in a storm.',[
+ ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]],site)]),
  ['Back',food]])
 }
 function report(){
