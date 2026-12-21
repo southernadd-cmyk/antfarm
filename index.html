@@ -81,15 +81,71 @@ footer{grid-area:foot;font-size:.87em;background:#0b1c1a;color:#dbe4d4}
  .planning button span{font-size:.78em}
  .planning article{padding:1vh 2vw}
 }
+/* Enamel and brass control cabinet */
+:root{--rail:clamp(320px,28vw,530px)}
+body{background:#15213b;font-family:"Trebuchet MS",Arial,sans-serif;grid-template-rows:9.6vh 1fr auto 5.2vh}
+header,aside,footer,article{background:#1c3052}
+header{background:linear-gradient(#516e98,#2c4770 50%,#293c60 50%,#203050);box-shadow:inset 0 3px #a2c2cd,inset 0 -4px #121932,0 3px #10153155;padding:0 1.35vw}
+strong{font:1000 italic clamp(27px,5.25vh,64px)/1 Arial,sans-serif;letter-spacing:-.075em;transform:rotate(-4deg);color:#ffe843;-webkit-text-stroke:.075em #441734;paint-order:stroke fill;text-shadow:0 .07em #f77b26,0 .13em #691e2d,0 .17em #141932;white-space:nowrap}
+strong b{color:#fff9bf}
+#budget{gap:1.35vw}
+#budget span{grid-template-columns:auto auto;grid-template-rows:1fr auto;justify-items:start;column-gap:.55em;color:#d4f7ff;font-size:.79em;line-height:1.1}
+#budget em{font-size:1.51em;color:#fff7d4;text-shadow:0 2px #111834}
+svg{width:2.4em;height:2.4em;filter:drop-shadow(0 2px 0 #0b122795);pointer-events:none}
+#budget svg{grid-row:1/3;align-self:center;width:2.65em;height:2.65em}
+.glass{background:#89d8f4}
+.labels span{background:#182139eb;box-shadow:0 2px #111327;border-radius:.25em;color:#fff4bb;font:bold clamp(13px,1.86vh,21px) Arial;padding:.19em .55em}
+aside{padding:1.35vh 1vw;background:linear-gradient(100deg,#314867,#243552);box-shadow:inset 4px 0 #141c38,inset 6px 0 #668398}
+#menuTitle{color:#ffdc5f;font:bold 1.03em "Trebuchet MS",Arial;letter-spacing:.06em;text-shadow:1px 2px #111530;justify-content:center}
+#menuTitle:before,#menuTitle:after{content:'';height:.58em;background:repeating-linear-gradient(-55deg,#16223b 0 5px,#e59837 5px 10px);flex:1}
+nav,.planning nav{gap:1.05vh}
+button,.planning button{position:relative;border-radius:.35em;padding:.43em .8em;min-height:8.35vh;background:linear-gradient(#339ea7,#21818e 45%,#1b7285 46%,#195876);box-shadow:inset 0 3px #8ae5d9,inset 0 -3px #164365,0 3px #111932;color:white;text-shadow:1px 2px #123452;font:800 1.1em/1.12 "Trebuchet MS",Arial,sans-serif}
+button:has(svg),.planning button:has(svg){padding-left:3.35em}
+button svg{position:absolute;left:.49em;top:50%;transform:translateY(-52%);width:2.24em;height:2.24em}
+.planning button{padding-top:.26em;padding-bottom:.26em}
+.planning button span{color:#e0faff;font-size:.72em;line-height:1.17;text-shadow:0 1px #10244b}
+.planning button.quick:not(.active):not(:focus-visible){background:linear-gradient(#da5e42,#ae352d);box-shadow:inset 0 3px #ffb976,0 3px #161632}
+.planning button:last-child:not(.active):not(:focus-visible){background:linear-gradient(#ffdb5c,#f69923);box-shadow:inset 0 3px #fff3ab,0 3px #171530;color:#442030;text-shadow:none}
+.planning button:last-child span{color:inherit;text-shadow:none}
+button.active,button:focus-visible,.planning button.active,.planning button:focus-visible{color:#171b36;background:#fff38a;text-shadow:none;box-shadow:0 0 0 4px white,0 5px #100e2b;z-index:1}
+.planning button.active span,.planning button:focus-visible span{color:#241733;text-shadow:none}
+button:hover{filter:brightness(1.15)}
+article,.planning article{color:#2a2340;background:linear-gradient(#fff4c9,#f4d698);border:0;box-shadow:inset 0 4px #542e35,inset 0 7px #edad53;padding:2vh 2vw}
+h1,#board h2{font-family:"Trebuchet MS",Arial,sans-serif;font-weight:900;letter-spacing:-.035em;color:#252044}
+small,#board small,#context{color:#8e372b;letter-spacing:.055em}
+.planning h1{font:900 .91em Arial;margin-bottom:1vh;color:#19486a}
+#board div{color:#32263b;font-weight:500}
+#board.danger section:first-child small{color:#ac1d25}
+#board section+section{border-color:#b6824d}
+footer{background:#161c35;color:#f5edd5;font-size:.82em}
+@media(orientation:portrait) and (max-width:1024px){
+ body{grid-template-rows:auto minmax(90px,1fr) auto auto auto}
+ strong{font-size:5.5vw}#budget svg{display:none}#budget span{display:grid;grid-template-columns:auto;justify-items:center}
+ header{padding:1.1vh 1.5vw}aside{padding:1vh 2vw 1.5vh;box-shadow:none}
+ article,.planning article{padding:1.5vh 3vw 1vh}
+ .planning button,button{font-size:.92em;padding:.4em .45em;min-height:6.7vh}
+ button:has(svg),.planning button:has(svg){padding-left:2.45em}
+ button svg{width:1.8em;height:1.8em;left:.32em}
+ .planning button span{font-size:.81em}
+ footer{font-size:.74em}
+ .labels span{font-size:11px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ :root{--rail:35vw}#budget svg{width:1.8em;height:1.8em}
+ button,.planning button{font-size:1em;padding:.28em .52em;min-height:8.8vh}
+ button svg{width:1.75em;height:1.75em}
+ button:has(svg),.planning button:has(svg){padding-left:2.6em}
+ article,.planning article{padding:2vh 2vw 1vh}
+}
 </style>
 <div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas><div class="labels"></div></div>
-<header><strong>AntFarm!</strong><b id="budget"></b></header>
+<header><strong>ANT<b>FARM</b>!</strong><b id="budget"></b></header>
 <main><article>
 <small id="context"></small><h1 id="heading" tabindex="-1"></h1><p id="note"></p>
 <div id="board"></div></article><aside><div id="menuTitle"></div><nav aria-label="Choices"></nav></aside></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=9"></script>
+<script src="farm.js?v=10"></script>
 <script src="colony.js?v=9"></script>
 <script>
 const $=s=>document.querySelector(s)
@@ -127,6 +183,29 @@ function advance(){
  }
  paint()
 }
+// Draw at 48 design units. The icons inherit the same ink, highlight and shadow.
+const art={
+ Build:'<path fill="#b96932" d="M8 16h32v24H8z"/><path fill="#ffe2a2" d="M13 17h22v20H13z"/><path fill="#97532c" d="M20 24h9v14h-9z"/><path fill="#ff5140" d="M2 20 23 3l22 17-3 5L23 12 6 25z"/><path stroke="#ffe57f" d="M9 17 23 6l14 11"/>',
+ Colony:'<ellipse cx="22" cy="32" rx="14" ry="10" fill="#8d3023"/><path d="M17 13Q9 3 5 8m24 4q6-11 13-5" fill="none"/><ellipse cx="23" cy="21" rx="16" ry="13" fill="#e66934"/><ellipse cx="18" cy="21" rx="6" ry="8" fill="white"/><ellipse cx="31" cy="20" rx="6" ry="8" fill="white"/><path d="M20 22v2m12-4v2" stroke-width="5"/><path fill="#ffc11f" d="M7 15q3-16 21-12 9 2 10 11l5 2-36 2z"/><path d="M17 10l2-5" stroke="#fff57b" stroke-width="3"/>',
+ 'Train & defend':'<path d="M6 9 24 3l18 6q2 25-18 35Q4 35 6 9" fill="#f8a429"/><path d="M11 13 24 8l13 5q0 18-13 25-13-8-13-25" fill="#ce3043"/><path d="M24 10v26L14 25l-2-11" fill="#ff6752" stroke="none"/><path fill="#fff89b" d="m24 12 3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>',
+ Orders:'<g transform="rotate(10 24 24)"><rect x="8" y="6" width="32" height="38" rx="3" fill="#ac632d"/><path fill="#ffffcd" d="M12 10h24v30H12z"/><path d="M17 24l4 4 10-11" stroke="#159669" fill="none" stroke-width="4"/><path d="M17 34h13"/><rect x="16" y="3" width="16" height="9" rx="3" fill="#96dee1"/></g>',
+ Expeditions:'<circle cx="24" cy="24" r="21" fill="#ffc129"/><circle cx="24" cy="24" r="16" fill="#fff0be"/><path fill="#ed4038" d="M35 10 19 20l10 8z"/><path fill="#349bc1" d="m19 20 10 8-17 10z"/><circle cx="24" cy="24" r="3" fill="#fff"/>',
+ Advisor:'<path fill="#fff3b7" d="M4 17Q4 4 23 4t20 16q0 15-18 15l-10 9 1-10Q4 32 4 17"/><path d="M17 16c0-9 16-8 13 0q-1 3-7 6v2m0 5v.2" stroke-width="5" fill="none"/>',
+ 'End day':'<circle cx="24" cy="24" r="19" fill="#fb8130"/><circle cx="24" cy="24" r="15" fill="#fff4c9"/><path d="M24 13v11l8 4" stroke-width="4" fill="none"/><path d="M16 4H7L3 12l3 3zm16 0h9l4 8-3 3z" fill="#ef4037"/>',
+ Food:'<path fill="#65c741" d="M10 34Q-1 9 42 4q1 38-32 30"/><path d="M5 43 34 12M17 31l12-2M23 24l-1-8" fill="none"/><path d="M10 25Q9 12 32 9" stroke="#cafd70" stroke-width="3" fill="none"/>',
+ Water:'<path d="M24 3Q39 20 39 28a15 15 0 1 1-30 0Q9 20 24 3" fill="#30bbff"/><path d="M16 28q-1 7 6 8" stroke="white" stroke-width="4" fill="none"/>',
+ Materials:'<path fill="#ad532a" d="M5 21 30 6q12-2 13 15L17 39z"/><path d="m15 23 22-13M22 29l17-10" stroke="#ffb548"/><ellipse cx="13" cy="30" rx="9" ry="11" fill="#ffce72" transform="rotate(-30 13 30)"/><circle cx="13" cy="30" r="4" fill="#b67339"/>',
+ Morale:'<circle cx="24" cy="24" r="20" fill="#ffda37"/><path d="M15 26q10 8 19-1-9 23-19 1" fill="#c14431"/><path stroke-width="4" d="M17 16v4m13-4v4"/>',
+ Rating:'<path d="m24 2 6 14 15 1-11 11 3 16-13-8-14 8 3-16L2 17l16-1z" fill="#ffba14"/><path d="m24 7 1 16-17-4 12-1z" fill="#fff398" stroke="none"/>',
+ Points:'<path d="M25 2h15L27 19h11L11 46l8-21H7z" fill="#ffda29"/>',
+ Back:'<path fill="#ffe04e" d="M21 5 3 23l18 18v-9q16-3 22 9Q45 15 21 15z"/>',
+ 'Set sap trap':'<path d="M9 12h30v27q-13 8-30 0z" fill="#f39c13"/><path fill="#fff06b" d="M6 11h36v8l-4 4-6-3v11q-4 7-8 0V20l-6 4-5-4-7 1z"/><path d="M8 6h32v7H8z" fill="#cb4939"/>'
+}
+function badge(name){
+ const key=art[name]?name:/^(Cancel|Back)/.test(name)?'Back':/^(Build|Granary|Dig|Dormitory|Infirmary)/.test(name)?'Build':/^(Train|Rally|Military)/.test(name)?'Train & defend':/^(Watch|Queen|Nest|Worker|One switch|Two switches)/.test(name)?'Colony':/^(End day|Continue|Confirm)/.test(name)?'End day':/^(Sap trap)/.test(name)?'Set sap trap':/^(Order|Priorit|Review)/.test(name)?'Orders':''
+ if(!key)return ''
+ return '<svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" stroke="#281d32" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">'+art[key]+'</svg>'
+}
 function show(title,info,choices,view){
  if(title!=='Watch colony'){
   const threat=state.day===3||state.day===5
@@ -147,7 +226,7 @@ function show(title,info,choices,view){
  if($('#budget').nodeType){
   $('#budget').replaceChildren(...stats.map(([label,value])=>{
    const cell=document.createElement('span'),amount=document.createElement('em')
-   amount.textContent=value;cell.append(amount,label);return cell
+   cell.innerHTML=badge(label);amount.textContent=value;cell.append(amount,label);return cell
   }))
   if(warning)$('#note').textContent+=warning
  }
@@ -156,6 +235,7 @@ function show(title,info,choices,view){
  for(const [name,action,caption] of choices){
   const b=document.createElement('button')
   b.textContent=name
+  if(b.nodeType)b.insertAdjacentHTML("afterbegin",badge(name))
   b.scanName=name
   if(caption&&b.nodeType){
    const sub=document.createElement('span')
