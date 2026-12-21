@@ -47,16 +47,50 @@ footer{grid-area:foot;font-size:.87em;background:#0b1c1a;color:#dbe4d4}
  :root{--rail:36vw}body{font-size:clamp(14px,3.5vh,18px)}#menuTitle{display:none}button{min-height:9vh;padding:.24em .6em;font-size:.97em}
  article{padding:1vh 2vw}h1{font-size:1.35em}strong{font-size:1.5em}
 }
+#board,.planning #context,.planning #note{display:none}
+.planning article{padding:2vh 2vw}
+.planning h1{font:700 .92em system-ui;color:#f7d695;margin:0 0 1.4vh}
+.planning #board{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;font-size:.92em}
+#board section+section{border-left:1px solid #fff4;padding-left:1.6vw}
+#board.danger section:first-child small{color:#ffac90}
+#board h2{font:700 1.35em/1.14 Georgia;margin:.22em 0}
+#board div{color:#e0ebd9}
+.planning nav{gap:.85vh}
+.planning button{display:grid;grid-template-columns:1fr auto;align-content:center;gap:0 .3em;padding:.25em .82em;min-height:8.35vh}
+.planning button:after{grid-column:2;grid-row:1/3}
+.planning button span{grid-column:1;font-weight:450;font-size:.73em;line-height:1.28;color:#d4e4da}
+.planning button.active span,.planning button:focus-visible span{color:inherit}
+.planning button.quick:not(.active):not(:focus-visible){background:#88502d}
+.planning button:last-child:not(.active):not(:focus-visible){background:#f1cb79;color:#243123}
+.planning button:last-child span,.planning button:last-child:after{color:inherit}
+.planning #menuTitle{margin-bottom:1vh}
+@media(orientation:portrait) and (max-width:1024px){
+ .planning article{padding:1.2vh 3vw}
+ .planning h1{margin-bottom:.6vh}
+ .planning #board{gap:2.5vw;font-size:.86em}
+ #board section+section{padding-left:2.5vw}
+ #board small{letter-spacing:.04em;font-size:.8em}
+ #board h2{font-size:1.2em}
+ .planning button{min-height:6.8vh;padding:.35em .55em}
+ .planning button:after{display:none}
+ .planning button.next:after,.planning button.active:after{display:block;grid-row:1;font-size:.63em}
+ .planning button span{grid-column:1/-1;font-size:.79em}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .planning button{padding:.1em .6em;min-height:8.9vh}
+ .planning button span{font-size:.78em}
+ .planning article{padding:1vh 2vw}
+}
 </style>
 <div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas><div class="labels"></div></div>
 <header><strong>AntFarm!</strong><b id="budget"></b></header>
 <main><article>
 <small id="context"></small><h1 id="heading" tabindex="-1"></h1><p id="note"></p>
-</article><aside><div id="menuTitle"></div><nav aria-label="Choices"></nav></aside></main>
+<div id="board"></div></article><aside><div id="menuTitle"></div><nav aria-label="Choices"></nav></aside></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=8"></script>
-<script src="colony.js?v=8"></script>
+<script src="farm.js?v=9"></script>
+<script src="colony.js?v=9"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -75,7 +109,7 @@ function schedule(){
 function paint(){
  const buttons=$('nav').children
  Array.from(buttons).forEach((b,i)=>b.classList.toggle('active',i===pos))
- const label=buttons[pos]?.textContent
+ const label=buttons[pos]?.scanName
  $('#status').textContent=paused?'Paused · Enter to resume':label||'Between choices'
  $('#hint').textContent=manual?'Space moves · Enter selects':'Enter selects · Space pauses'
  if(label&&!paused){
@@ -101,6 +135,7 @@ function show(title,info,choices,view){
   farm?.camera?.(view||camera)
  }
  pos=-1;cycles=0;paused=false
+ document.body?.classList.toggle('planning',title.startsWith('Day '))
  const welcome=['Your first colony','Welcome back'].includes(title)
  $('#context').textContent=welcome?'Backyard Lawn  /  Day '+state.day:state.guided&&state.day<=7?'Field guide  /  Day '+state.day+' of 7':title.startsWith('Day ')?'Backyard Lawn':'Backyard Lawn  /  '+C.season(state)
  $('#menuTitle').textContent=welcome?'Choose controls':title.startsWith('Day ')?'Plan your day':title.startsWith('Night ')?'Night report':'Your choices'
@@ -118,11 +153,18 @@ function show(title,info,choices,view){
  }
  const tip=tipFor(title)
  $('nav').replaceChildren()
- for(const [name,action] of choices){
+ for(const [name,action,caption] of choices){
   const b=document.createElement('button')
   b.textContent=name
+  b.scanName=name
+  if(caption&&b.nodeType){
+   const sub=document.createElement('span')
+   sub.textContent=caption;b.append(sub)
+   b.setAttribute('aria-description',caption)
+   if(choices.length===8&&name===choices[0][0])b.classList.toggle('quick',true)
+  }
   b.recommended=name===tip
-  if(b.recommended){b.classList.toggle('next',true);b.setAttribute?.('aria-description','Recommended next step')} 
+  if(b.recommended){b.classList.toggle('next',true);b.setAttribute?.('aria-description',(caption||'')+' Recommended next step')} 
   b.setAttribute?.('aria-label',name)
   b.onclick=action
   $('nav').append(b)
@@ -168,13 +210,7 @@ function setup(){
  ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
  ['Settings',()=>settings(setup)]],'Nest')
 }
-function start(){
- if(state.day!==1||state.orders.length||state.guided!==undefined)return home()
- show('The pantry is full','The ants found more food than they can store. Build a granary before the storm on day 7. The guide will mark each next choice. You can still choose your own plan.',[
-  ['Guide my first days',()=>{commit({...state,guided:true});home()}],
-  ['Play independently',()=>{commit({...state,guided:false});home()}],
-  ['Back',setup]],'Pantry')
-}
+function start(){home()}
 function guidance(){
  const s=state,d=s.day,has=k=>s.rooms.includes(k)
  if(!s.guided||s.pending||d>7)return null
@@ -284,31 +320,6 @@ function needsTrap(){
  const hazard=C.threat(state.day)
  return (hazard==='Spider'||hazard==='Beetle'&&state.day===5)&&!C.locked(state,'Sap trap')&&!C.previewDefence(state).safe
 }
-function dailyBrief(){
- const s=state,g=guidance(),hazard=C.threat(s.day)
- const risk=briefing(!s.orders.length&&!hazard)
- const trap=needsTrap()
- if(s.orders.length){
-  if(hazard==='Spider'&&s.orders.length===1&&s.orders[0]==='Infirmary'&&!C.previewDefence(s).safe){
-   return 'A spider will attack today. You’ve ordered an infirmary to treat bites and protect morale. The spider can still disrupt food gathering. '+(trap?'Choose Build, then Sap trap to stop it, or End day to start work.':'Choose End day to start work or Orders to change your plan.')
-  }
-  const choice=trap?'Choose Build, then Sap trap to stop the attack, or End day to carry out your orders.':
-   'Choose End day to carry out your orders. To change your plan, choose Orders, then Undo last.'
-  return [risk,workPlan(),choice].filter(Boolean).join(' ')
- }
- if(trap)return risk+' Choose Build, then Sap trap to stop the attack.'
- if(g)return (hazard&&s.day!==7?risk+' ':'')+g[1]
- if(s.sick)return risk+' Mites are costing food and morale. Choose Advisor for help.'
- if(!s.water&&s.day>7)return risk+' Choose Orders, then Collect dew to refill your water supply.'
- if(s.day===1)return 'Your pantry is full. Choose Build, then Food and Granary to store more crumbs. Aim to feed everyone through the storm on day 7.'
- if(s.day===2&&s.rooms.includes('Academy'))return risk+' Choose Train & defend, then Train Soldier. Your recruit can guard the nest tomorrow.'
- if(s.day===2||s.day===4){
-  if(!C.locked(s,'Sap trap'))return risk+' Choose Build, then Sap trap to protect the nest.'
- }
- if(s.day===6&&!C.locked(s,'Fungus garden'))return risk+' Choose Build, then Food and Fungus garden to grow food underground.'
- const aim=s.day===7?goal:s.day>40?'You can keep expanding the colony.':s.day>7&&!risk?'For the day 40 inspection, visit five sites and reach a rating of 60. You’ve visited '+(s.visits||[]).length+' and your rating is '+(s.rating||0)+'.':''
- return [risk,aim,'Choose Advisor for ideas or End day to let your ants get to work.'].filter(Boolean).join(' ')
-}
 function dusk(){
  const [title,story]=C.events[state.pending]
  const list=C.responses(state).map(([name,f,m,h,,w=0])=>[name,()=>{
@@ -317,12 +328,61 @@ function dusk(){
  }])
  show(title,story+' Only affordable responses are shown.',list)
 }
+function situation(){
+ const s=state,d=s.day,h=C.threat(d)
+ const has=k=>s.rooms.includes(k)||s.orders.includes(k)
+ const safe=h&&C.previewDefence(s).safe
+ if(safe)return ['Defences ready',h+' attack covered','Your defences will stop the attack today.']
+ if(h==='Spider')return ['Danger today','Spider at the gate',has('Infirmary')?'Foragers may bring back less food. The infirmary treats bites.':'Bites cost 18 morale without treatment. Foragers may bring back less food.']
+ if(h==='Beetle')return ['Danger today','Beetle at the pantry','Up to six crumbs could be stolen.']
+ if(h==='Storm')return ['Storm today','Foragers stay inside',has('lower tunnel')&&!has('Drain')?'Flooding could spoil four crumbs.':'Keep four crumbs and 70 morale after dinner.']
+ if(h==='Hosepipe'&&has('Drain'))return ['Drain ready','Water diverted','Your food is safe from the hosepipe.']
+ if(h)return ['Danger today',({Raiders:'Raiders approaching',Wasps:'Nursery under attack',Heatwave:'Heatwave',Hosepipe:'Flood risk'})[h],briefing(false)]
+ if(s.sick)return ['Colony health','Mites in the nest','Sick ants cost food and morale each day.']
+ if(d>7&&!s.water)return ['Water shortage','The nest is dry','Collect dew to restore four water.']
+ if(C.threat(d+1))return ['Tomorrow',({Spider:'Spider attack',Beetle:'Beetle raid',Storm:'Storm',Wasps:'Wasp attack',Raiders:'Raiders',Hosepipe:'Flood risk',Heatwave:'Heatwave'})[C.threat(d+1)],({Spider:'Protect your foragers from bites.',Beetle:'Protect the food in your pantry.',Storm:'Store food before foraging stops.',Wasps:'Protect the nursery.',Raiders:'Guard your building materials.',Hosepipe:'A drain protects stored food.',Heatwave:'Stock up on water.'})[C.threat(d+1)]]
+ if(s.food>=C.capacity(s)&&C.sites.some(k=>!has(k)))return ['Food storage','Pantry full','A granary makes room for four more crumbs.']
+ if(d<=7)return ['Day 7 goal','Survive the storm','Feed everyone and keep four crumbs and 70 morale.']
+ return d<=40?['Day 40 inspection','Royal charter',(s.visits||[]).length+' of 5 sites visited. Rating '+(s.rating||0)+' of 60.']:['Free play','Grow the colony','Explore new sites and expand the nest.']
+}
+function quickOrder(){
+ const s=state,can=k=>!C.locked(s,k)
+ if(needsTrap()||[2,4].includes(s.day)&&can('Sap trap'))return ['Set sap trap',option('Sap trap',home)[1],'Stop the attack · 3 points']
+ if(s.day>7&&!s.water&&can('Collect dew'))return ['Collect dew',option('Collect dew',home)[1],'Refill water · 2 points']
+ if(s.day===6&&can('Fungus garden'))return ['Grow fungus',option('Fungus garden',home)[1],'Food during storms · 3 points']
+ if(!C.threat(s.day)&&s.food>=C.capacity(s)&&C.sites.some(can))return ['Build granary',sites,'Store more food · 2 points']
+ return null
+}
 function home(){
  if(state.pending)return dusk()
- const d=state.day
- show('Day '+d+' · '+C.season(state),dailyBrief(),[
- ['Advisor',advisor],['Colony',colony],['Build',build],['Train & defend',army],
- ['Orders',orders],['Expeditions',trips],['End day',endDay]])
+ const count=state.orders.length,quick=quickOrder()
+ const [label,headline,detail]=situation()
+ const order=count?orderText(state.orders[0]):'No orders yet'
+ const task=order[0].toUpperCase()+order.slice(1)+(count>1?' + '+(count-1)+' more':'')
+ const effect=count===0?'Your ants will follow their usual routine.':count>1?'Review or change the full plan in Orders.':({
+  Infirmary:'Treat bites to protect morale.', 'Sap trap':'Keep spiders and the first beetle out.',
+  Academy:'Unlock soldier and scout training.', 'Train Soldier':'Ready to guard the nest tomorrow.',
+  'upper bank':'Store four more crumbs above flood level.', 'lower tunnel':'Store four more crumbs at risk of flooding.'
+ })[state.orders[0]]||'Your ants will do this when you end the day.'
+ const date='Day '+state.day+' · '+C.season(state)
+ const lines=[label,headline,detail,'When you end the day',task,effect]
+ const actions=[...(quick?[quick]:[]),['Build',build,'Rooms, tunnels and traps'],['Train & defend',army,'Recruit ants and guard the nest'],
+  ['Orders',orders,count?'Review or undo '+count+(count===1?' order':' orders'):'Assign work and collect water'],
+  ['Colony',colony,'Watch ants and set priorities'],['Expeditions',trips,'Send ants for supplies'],['Advisor',advisor,'Goals and advice'],
+  ['End day',endDay,count?'Carry out '+count+(count===1?' order':' orders'):'Let the ants work']]
+ show(date,lines.join('. '),actions)
+ const panel=$('#board')
+ if(panel.nodeType){
+  panel.replaceChildren(...[0,3].map(i=>{
+   const block=document.createElement('section')
+   for(const [j,tag] of ['small','h2','div'].entries()){
+    const el=document.createElement(tag);el.textContent=lines[i+j];block.append(el)
+   }
+   panel.append(block)
+  }))
+  if(warning){const alert=document.createElement('div');alert.textContent=warning;panel.append(alert)}
+  panel.className=label==='Danger today'?'danger':''
+ }
 }
 function endDay(){
  show('End day?',briefing(false)+' '+workPlan()+' Choose End day to put the ants to work or Cancel to keep planning.',[['Cancel',home],['End day',()=>{
