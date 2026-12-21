@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntFarm! · Scan Lab</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102521;color:#fff6dd;font:clamp(18px,2.5vh,26px)/1.35 system-ui;margin:auto;width:min(94%,1100px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:2vh 0;color:#cef2b6}
+strong{font-size:1.6em;color:#ffba68;letter-spacing:-.04em}
+main{display:grid;grid-template-columns:1fr 1.12fr;gap:3vw;align-items:center}
+article{align-self:start}
+svg{width:100%;border-radius:24px;background:#633e30}
+h1{font-size:1.55em;margin:.5em 0 0}
+p{margin:.5em 0 1em}
+nav{display:grid;gap:clamp(9px,1.6vh,18px)}
+button{font:inherit;font-weight:650;text-align:left;border:2px solid #689181;border-radius:13px;padding:.42em .8em;background:#214039;color:inherit;min-height:46px;cursor:pointer}
+button:hover{border-color:white}
+.active,button:focus-visible{outline:4px solid #ffcc65;outline-offset:2px;background:#ffe2a3;color:#142522}
+.active:after{content:' ◀';float:right}
+#status{color:#ffcf89;font-weight:bold}
+@media(max-width:720px),(max-height:550px){main{display:block}svg{display:none}nav{grid-template-columns:repeat(2,1fr)}body{font-size:17px}header,footer{padding:10px 0}}
+</style>
+<header><strong>AntFarm!</strong>Backyard Lawn · Scan Lab</header>
+<main><article>
+<svg viewBox="0 0 460 260" aria-hidden="true">
+<defs><g id="ant" fill="#25191a" stroke="#25191a" stroke-width="2">
+<path d="M-8 10L-4 0L-9 -10M0 11V-11M9 10L5 0L10 -10M10 0L19 -6M10 0L20 5" fill="none"/>
+<ellipse cx="-10" rx="8" ry="6"/><circle r="4"/><circle cx="9" r="5"/></g></defs>
+<path fill="#a5ce73" d="M0 0H460V35Q370 24 270 40T0 32Z"/>
+<path stroke="#edb16d" stroke-width="34" fill="none" d="M220 29Q206 113 312 102T396 195M235 94Q234 198 103 188"/>
+<g fill="#edb16d"><ellipse cx="107" cy="187" rx="75" ry="46"/><ellipse cx="380" cy="195" rx="55" ry="32"/></g>
+<use href="#ant" transform="translate(103 186) scale(2)"/><use href="#ant" transform="translate(183 173) rotate(-35)"/>
+<use href="#ant" transform="translate(285 103)"/><use href="#ant" transform="translate(345 102) rotate(17)"/>
+<g fill="#fff2bf"><ellipse cx="353" cy="195" rx="11" ry="6"/><ellipse cx="379" cy="184" rx="11" ry="6"/><ellipse cx="397" cy="202" rx="11" ry="6"/></g></svg>
+<h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
+</article><nav aria-label="Choices"></nav></main>
+<footer><span id="status"></span><span id="hint"></span></footer>
+<script>
+const $=s=>document.querySelector(s)
+let manual=false,voice=!!window.speechSynthesis,delay=1800,order='',pos=-1,cycles=0,paused=false,timer,reading
+const last={}
+function say(words){
+ if(!voice)return
+ speechSynthesis.cancel()
+ reading=new SpeechSynthesisUtterance(words)
+ reading.lang='en-GB'
+ speechSynthesis.speak(reading)
+}
+function schedule(){
+ clearTimeout(timer)
+ if(!manual&&!paused)timer=setTimeout(advance,delay)
+}
+function paint(){
+ const buttons=$('nav').children
+ Array.from(buttons).forEach((b,i)=>b.classList.toggle('active',i===pos))
+ const label=buttons[pos]?.textContent
+ $('#status').textContent=paused?'Paused · Enter to resume':label||'Between choices'
+ $('#hint').textContent=manual?'Space moves · Enter selects':'Enter selects · Space pauses'
+ if(label&&!paused){
+  buttons[pos].scrollIntoView({block:'nearest'})
+  say(label)
+ }
+ schedule()
+}
+function advance(){
+ if(paused)return
+ if(!manual&&voice&&speechSynthesis.speaking){timer=setTimeout(advance,150);return}
+ if(++pos===$('nav').children.length){
+  pos=-1
+  if(!manual&&++cycles===3)paused=true
+ }
+ paint()
+}
+function show(title,info,choices){
+ pos=-1;cycles=0;paused=false
+ $('#heading').textContent=title
+ $('#note').textContent=info
+ $('#budget').textContent=order?'Granary · '+order+' · 2 points left':'4 pheromone points available'
+ $('nav').replaceChildren()
+ for(const [name,action] of choices){
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=action
+  $('nav').append(b)
+ }
+ $('#heading').focus({preventScroll:true})
+ say(title+'. '+info+'. '+$('#budget').textContent)
+ paint()
+}
+function setup(){
+ show('Choose your controls','Try building a granary before the rain. Enter selects the highlighted choice.',[
+ ['One switch · automatic',()=>{manual=false;home()}],
+ ['Two switches · manual',()=>{manual=true;home()}],
+ ['Settings',()=>settings(setup)]])
+}
+function settings(back){
+ const refresh=()=>settings(back)
+ show('Settings','Changes apply immediately.',[
+ ['Back',back],
+ ['Scan interval · '+delay/1000+' seconds',()=>{delay=delay===1800?3000:delay===3000?4500:1800;refresh()}],
+ ...(window.speechSynthesis?[['Speech · '+(voice?'on':'off'),()=>{speechSynthesis.cancel();voice=!voice;refresh()}]]:[]),
+ ['Change controls',setup]])
+}
+const back=['Back',home]
+function home(){
+ show('Day 1 · Planning',order?'The builders have your order. End the day to see what happens.':'The pantry is full. Choose Build, then Food to store more crumbs.',[
+ ['Advisor',()=>show('Quartermaster','The upper bank stays dry. The lower tunnel is nearer the food, but rain could spoil it.',[back,['Build',build]])],
+ ['Colony',()=>show('Colony','Twelve workers, one queen and three eggs. The pantry holds eight crumbs out of eight.',[back])],
+ ['Build',build],
+ ['Orders',orders],
+ ['Forecast',()=>show('Evening rain','Water will reach the lower tunnel tonight.',[back])],
+ ['Settings',()=>settings(home)],
+ ['End day',()=>show('End day?',order?'The workers will build at the '+order+'.':'The pantry will stay full and the spare food will be lost.',[['Cancel',home],['End day',report]])]])
+}
+function orders(){
+ show('Orders',order?'Granary at the '+order+'. Undo returns two points.':'No orders yet.',[back,...(order?[['Undo granary',()=>{order='';home()}]]:[])])
+}
+function build(){
+ if(order)return orders()
+ show('Build','Choose a chamber category.',[['Food',food],back])
+}
+function food(){
+ show('Food','A granary stores four more crumbs.',[['Granary · 2 points',sites],['Back',build]])
+}
+function sites(){
+ show('Choose a site','The upper bank stays dry. Rain may flood the lower tunnel.',[
+ ...['upper bank','lower tunnel'].map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>{order=site;home()}]])]),
+ ['Back',food]])
+}
+function report(){
+ show('Morning report',!order?'No room for the extra crumbs. The beetles sent a thank-you note. Eight crumbs stored.':order==='upper bank'?'The granary stayed dry. All twelve crumbs are safe.':'Rain spoiled two crumbs in the new granary. Ten crumbs are safe.',[['Try again',()=>{order='';home()}],['Change controls',()=>{order='';setup()}]])
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Tab'){paused=true;pos=-1;paint();$('#status').textContent='Keyboard navigation';return}
+ if(!['Enter',' '].includes(e.key))return
+ if(paused&&document.activeElement.matches('button'))return
+ e.preventDefault()
+ if(e.repeat||e.timeStamp-(last[e.key]??-Infinity)<180)return
+ last[e.key]=e.timeStamp
+ if(e.key===' '&&manual)return advance()
+ if(paused||e.key===' '){paused=!paused;cycles=0;paint();return}
+ if(pos>=0)$('nav').children[pos].click()
+})
+setup()
+</script></html>
