@@ -24,6 +24,7 @@ for(const manual of [false,true]){
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Cancel','Lower tunnel · flood risk','Confirm','End day','End day'])pick(name)
  assert.match(nodes['#note'].textContent,/Flood lost/)
  pick("Continue");assert.match(nodes["#heading"].textContent,/Day 2/)
+ pick("Colony");pick("Worker log");pick("Next worker");pick("Trail map");pick("Back");pick("Back")
  pick('Build');pick('Sap trap · 3 points');pick('Confirm')
  for(let day=2;day<=7;day++){
   pick('End day');pick('End day')
@@ -146,3 +147,29 @@ Farm.mount().update(full)
 assert.equal(canvas.hidden,true)
 assert.equal(JSON.stringify(full),snapshot)
 console.log('Farm transforms, motion and fallback passed')
+
+// Controlled interventions: same weather, seed, brood and workforce.
+const visitors=(food,alarm)=>C.resolve({...C.fresh(),trails:{meadow:{food,alarm}}}).ants.filter(a=>a.patch==='meadow').length
+assert.ok(visitors(1,0)>visitors(0,0))
+assert.ok(visitors(1,1)<visitors(0,0))
+const exhausted=C.fresh()
+exhausted.ants.forEach(a=>a.energy=0)
+const resting=s=>C.resolve(s).ants.filter(a=>a.job==='Rest').length
+assert.ok(resting(exhausted)>resting(C.fresh()))
+const covered=new Set()
+for(const list of [[],['upper bank','Infirmary','Fungus garden'],['Sap trap','Dormitory']]){
+ let s=C.fresh()
+ for(let i=0;i<14;i++){
+  s=C.resolve(list[i]?C.queue(s,list[i]):s)
+  for(const a of s.ants){
+   if(!a.trace)continue
+   assert.equal(a.trace.at(-1),'Done')
+   assert.ok(a.trace.length<24)
+   assert.equal(a.trace.includes('Unload'),!!a.delivered)
+   for(const step of a.trace)covered.add(step)
+   for(const t of [0,2,7,18])assert.ok(Farm.position(a,t).slice(0,3).every(Number.isFinite))
+  }
+ }
+}
+assert.deepEqual(Object.keys(C.graph).filter(x=>!covered.has(x)),[])
+console.log('All '+covered.size+' actions reached. Trail recruitment, alarm avoidance and recovery passed.')
