@@ -205,7 +205,13 @@ const Farm=(()=>{
    // A continuous grassy shelf extends behind the cut, open at the entrance.
    for(let i=0;i<cols;i++){
     const a=grid[i],b=grid[i+1]
-    if(!a.out||!b.out)continue
+    if(!a.out||!b.out){
+     // Exposed ground behind each foraging path.
+     const p=vertex(a.x,a.y,-235,0x729438,1),q=vertex(b.x,b.y,-235,0x729438,1)
+     const l=vertex(a.x,a.y,-1,0xc18b47,1),r=vertex(b.x,b.y,-1,0xc18b47,1)
+     faces.push(l,r,p,p,r,q)
+     continue
+    }
     const p=vertex(a.x,a.y,-235,0x628139,1),q=vertex(b.x,b.y,-235,0x628139,1)
     const l=vertex(a.x,a.y,height(1,a.x,a.y),0x82a838,1),r=vertex(b.x,b.y,height(1,b.x,b.y),0x82a838,1)
     faces.push(l,r,p,p,r,q)
@@ -357,15 +363,15 @@ const Farm=(()=>{
   rain.frustumCulled=false
   scene.add(rain)
   const drop=new T.Object3D()
-  drop.rotation.x=1.45
+  drop.rotation.x=0
   drop.rotation.z=.14
   function weather(state,t){
    rain.visible=state.day===7||state.day===1||(state.day>7&&state.seed%3===0)
    if(!rain.visible)return
    rain.count=state.day===7?550:170
    for(let i=0;i<rain.count;i++){
-    const z=165-(i*93.61+t*205)%165
-    drop.position.set((i*263.54)%680-30+z*.14,(i*73.7)%400-30,z)
+    const altitude=165-(i*93.61+t*205)%165
+    drop.position.set((i*263.54)%680-30+altitude*.14,357+altitude,30-(i*73.7)%175)
     const fade=Math.min(1,Math.max(.0001,(drop.position.distanceTo(camera.position)-65)/55))
     drop.scale.setScalar(fade)
     drop.updateMatrix()
@@ -383,18 +389,18 @@ const Farm=(()=>{
    const site=nodes[view]
    marker.visible=!!site
    if(site)marker.position.set(site[0],360-site[1],47)
-   const target=site?[site[0],site[1]+18,225]:views[view]||views.Nest
+   const aim=site?[site[0],site[1]+18,225]:views[view]||views.Nest
+   const overview=view==='Nest',surface=view==='Entrance'||view==='Trails'
+   const span=wide?1130:state.rooms.length?635:472
+   const pitch=overview?-.215:surface?-.33:Math.max(.05,.66-.001*aim[2])
+   const target=[...aim,pitch,overview?.14:0,overview?span:Math.min(241,aim[2])]
    const blend=last<0||t<=last?1:1-Math.exp(-6*(t-last))
    last=t
    focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
-   const [x,y,size]=focus
+   const [x,y,size,tilt,yaw,extent]=focus
    camera.aspect=width/height
-   const overview=view==='Nest'
-   const span=wide?1130:state.rooms.length?635:472
-   const dist=Math.max(size,(overview?span:Math.min(241,size))/.68/camera.aspect)
+   const dist=Math.max(size,extent/.68/camera.aspect)
    camera.far=Math.max(2000,dist+500)
-   const tilt=overview?-.215:Math.max(.05,.66-.001*size)
-   const yaw=overview?.14:0
    camera.position.set(x+dist*Math.sin(yaw)*Math.cos(tilt),360-y-dist*Math.sin(tilt),dist*Math.cos(tilt)*Math.cos(yaw))
    camera.up.set(0,1,0)
    camera.lookAt(x,360-y,0)
