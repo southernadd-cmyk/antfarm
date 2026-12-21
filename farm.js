@@ -93,7 +93,7 @@ const Farm=(()=>{
    if(name==='Sap trap')oval(x,y,18,13,'#db7611')
    if(name==='Infirmary'){ctx.fillStyle='#ad3725';ctx.fillRect(x-12,y-4,24,8);ctx.fillRect(x-4,y-12,8,24)}
   }
-  for(let i=0;i<s.brood.length;i++)oval(264+i*13,294,5,8,'#fff9dc',.4)
+  for(let i=0;i<s.brood.length;i++)oval(189+i*11,275,5,8,'#fff9dc',.4)
   const stores=['pantry',...s.rooms.filter(x=>x==='upper bank'||x==='lower tunnel')]
   for(let i=0;i<s.food;i++){
    const [x,y]=nodes[stores[i<8?0:1+Math.floor((i-8)/4)]]
@@ -410,6 +410,7 @@ const Farm=(()=>{
    parts.instanceColor.needsUpdate=true
    renderer.render(scene,camera)
    if(canvas.parentElement){
+    const width=canvas.clientWidth,height=canvas.clientHeight
     const labels=canvas.parentElement.querySelector('.labels')
     if(labels){
      const names=view==='Nest'?['royal','pantry','nursery',...state.rooms.filter(x=>!x.startsWith('Dig '))]:[]
@@ -461,7 +462,7 @@ const Farm=(()=>{
    if(!render||document.hidden)return
    if(now-last>=40||still||!last){
     time+=Math.min(80,now-last)/1000;last=now
-    try{render(state,time)}catch{fallback();return}
+    try{render(state,time)}catch(error){console.error(error);fallback();return}
    }
    if(!still)frame=requestAnimationFrame(tick)
   }
