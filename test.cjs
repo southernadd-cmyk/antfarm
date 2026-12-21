@@ -17,6 +17,7 @@ for(const manual of [false,true]){
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
+ pick("Play independently",manual)
  pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
@@ -49,6 +50,17 @@ for(const manual of [false,true]){
   'Train & defend','Train Soldier','Confirm','Orders','Undo last','Train & defend','Train Soldier','Confirm','End day','End day','Continue',
   'Expeditions','Picnic Blanket','Confirm','End day','End day','Continue','Build','Dig east gallery','Confirm','End day','End day','Continue'])pick(name)
  assert.match(nodes['#heading'].textContent,/Day 12/)
+ // A fresh save must reach the week goal by following only the labelled hints.
+ pick('Advisor');pick('Restart colony');pick('Start again')
+ pick('Colony');pick('Settings');pick('Change controls')
+ pick(manual?'Two switches · manual':'One switch · automatic',manual)
+ pick('Guide my first days')
+ for(let count=0;count<45&&nodes['#heading'].textContent!=='Lawn secured';count++){
+  const choices=nodes.nav.children.filter(b=>b.recommended)
+  assert.equal(choices.length,1,nodes['#heading'].textContent)
+  pick(choices[0].textContent)
+ }
+ assert.equal(nodes['#heading'].textContent,'Lawn secured')
  console.log(manual?'Manual passed':'Automatic passed')
 }
 
@@ -122,7 +134,10 @@ class Probe {
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
  }
 }
-const draw=Farm.create({...THREE,WebGLRenderer:Probe},{})
+const labels={dataset:{},replaceChildren(...nodes){this.children=nodes}}
+global.document={createElement:()=>({style:{}})}
+const draw=Farm.create({...THREE,WebGLRenderer:Probe},{clientWidth:860,clientHeight:480,parentElement:{querySelector:()=>labels}})
+draw.camera("Nest",true)
 for(const day of [3,5,7])draw({...full,day},5)
 for(const room of [...full.rooms,'nursery','pantry']){
  for(let t=0;t<90;t+=.25){

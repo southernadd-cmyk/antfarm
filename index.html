@@ -3,53 +3,60 @@
 <title>AntFarm! · Colony</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#161611;color:#fff9e9;font:clamp(18px,2.35vh,29px)/1.34 system-ui,sans-serif;isolation:isolate}
-.glass,.glass canvas,.glass:after{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.glass{z-index:-1}
-.glass:after{content:"";background:linear-gradient(90deg,transparent 46%,#08120e8c 65%,#08120ef5 100%),linear-gradient(#060d0be6,transparent 23%,transparent 59%,#0a100df2 93%)}
-header,footer{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between}
-header{top:3vh;color:#f9cc75;letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:.82em}
-strong{font:900 italic clamp(34px,5.2vh,72px)/1 Georgia;letter-spacing:-.06em;color:#fff4da;text-transform:none}
-article{position:fixed;bottom:10vh;left:4vw;width:54vw;text-shadow:0 2px 6px black}
-h1{font:normal clamp(32px,5.4vh,69px)/1 Georgia;margin:0;outline:none}
-p{margin:.55em 0;font-weight:500;max-width:54ch}
-b{color:#ffda8b}
-nav{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:34vw;display:grid;gap:clamp(6px,1.1vh,16px)}
-button{cursor:pointer;font:inherit;font-weight:650;text-align:left;color:#fff8e6;background:linear-gradient(90deg,#17251fea,#18251d80);border:none;border-left:4px solid #d4bc824d;min-height:clamp(48px,7.2vh,91px);padding:.34em .9em}
-button:hover{background:#344a39}
-.active,button:focus-visible{background:linear-gradient(100deg,#ffe8aa,#dfa953);color:#161a12;outline:0;border-color:white;box-shadow:0 0 26px #fabd463b}
-.active:before{content:'▸  '}
-footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
-#status{color:#ffd38b;font-weight:bold}
-@media(max-width:760px) and (orientation:portrait){
- body{font-size:clamp(16px,2.1vh,23px)}
- .glass:after{background:linear-gradient(#07110dd4,transparent 18%,transparent 29%,#0b130fdf 48%,#08110d 100%)}
- main{position:fixed;bottom:8vh;width:94%;left:3%;display:grid;gap:1vh}
- article,nav{position:static;transform:none;width:auto}
- nav{grid-template-columns:1fr 1fr;gap:6px}
- button{padding:.32em;min-height:6vh}
- h1{font-size:1.55em}
- header{font-size:.64em;top:2vh}
- footer{font-size:.72em;gap:1em}
+:root{--ink:#122823;--gold:#f7c665;--paper:#fff2cd;--rail:clamp(325px,32vw,620px)}
+body{margin:0;background:#0d211e;color:#fff7e1;font:clamp(17px,2.45vh,28px)/1.36 system-ui,sans-serif;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:10vh 1fr auto 6vh;grid-template-areas:"top top" "land menu" "story menu" "foot foot"}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 2.2vw;gap:1vw}
+header{grid-area:top;background:linear-gradient(105deg,#243f31,#0f2825);box-shadow:0 2px 14px #0006;z-index:2}
+strong{font:900 italic clamp(28px,5vh,66px)/1 Georgia;color:#ffe49c;letter-spacing:-.055em}
+#budget{display:flex;gap:2vw;align-items:center;font-size:.92em}
+#budget span{display:grid;justify-items:center;font-size:.78em;font-weight:600;color:#c6d6bd}
+#budget em{font:750 1.48em/1.1 system-ui;color:#fff9df;font-variant-numeric:tabular-nums}
+#budget span:first-child em{color:#ffd368}
+.glass{grid-area:land;position:relative;overflow:hidden;min-height:0}
+canvas,.labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.labels span{position:absolute;transform:translateX(-50%);background:#29170ee8;color:#fff0c9;font-size:clamp(13px,1.97vh,22px);padding:.15em .7em;border-radius:1em;font-weight:650;white-space:nowrap}
+main{display:contents}
+article{grid-area:story;padding:2.4vh 3vw;background:linear-gradient(120deg,#224339,#112c28);border-top:3px solid #b99551;position:relative}
+small,#menuTitle{font-size:.78em;color:#ffce79;letter-spacing:.13em;font-weight:800;text-transform:uppercase}
+h1{font:700 clamp(27px,4.5vh,55px)/1.12 Georgia;margin:.18em 0;outline:none}
+p{margin:0;max-width:68ch;text-wrap:pretty}
+aside{grid-area:menu;display:flex;justify-content:center;flex-direction:column;padding:1.4vw 1.7vw;background:radial-gradient(ellipse at top right,#30513f,#142e28 65%);box-shadow:-5px 0 16px #0004;position:relative}
+#menuTitle{display:flex;align-items:center;gap:1em;margin:0 0 2vh}
+#menuTitle:after{content:'';height:1px;background:#dec38255;flex:1}
+nav{display:grid;gap:1.2vh}
+button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.4em;text-align:left;cursor:pointer;font:650 1.06em/1.22 system-ui;color:#fff6dd;background:linear-gradient(100deg,#345649,#29483d);box-shadow:0 3px 0 #0c1e19,inset 0 1px #ffffff1c;border:none;padding:.58em .9em;border-radius:.6em;min-height:clamp(46px,8.1vh,98px)}
+button:after{content:'›';font-size:1.25em;opacity:.7}
+button.next:after{content:'Next';font:800 .67em system-ui;text-transform:uppercase;letter-spacing:.06em;color:#ffe89a;opacity:1}
+button.next{background:linear-gradient(110deg,#386d4d,#396044);box-shadow:inset 5px 0 #eec563,0 3px #0f2118}
+button:hover{background:#426856}
+button.active,button:focus-visible{background:linear-gradient(95deg,#ffe3a0,#f6bd56);color:#1e281e;outline:0;box-shadow:0 4px #ac692d}
+button.active:after,button:focus-visible:after{content:'◀';opacity:1;color:#122823}
+footer{grid-area:foot;font-size:.87em;background:#0b1c1a;color:#dbe4d4}
+#status{color:var(--gold);font-weight:700}
+@media(max-width:1024px) and (orientation:portrait){
+ body{font-size:clamp(15px,2vh,21px);grid-template-columns:1fr;grid-template-rows:auto minmax(110px,1fr) auto auto auto;grid-template-areas:"top" "land" "story" "menu" "foot"}
+ header{padding:1vh 2vw}strong{font-size:5.5vw}
+ #budget{font-size:clamp(11px,2.8vw,16px);gap:1.6vw}
+ article{padding:1.5vh 4vw}h1{font-size:1.6em}
+ aside{padding:1.4vh 3vw}nav{grid-template-columns:1fr 1fr;gap:1vh 2vw}
+ button{font-size:.95em;min-height:6vh;padding:.5em .6em}#menuTitle{display:none}
+ footer{padding:1vh 3vw;font-size:.78em}
+ .labels span{font-size:11px}
 }
-@media(max-height:540px) and (orientation:landscape){
- body{font-size:clamp(14px,3.7vh,18px)}
- button{min-height:9vh;padding:.15em .45em}
- nav{gap:3px;width:36vw}
- h1{font-size:1.65em}
- header{top:1vh}
- footer{bottom:1vh}
+@media(max-height:600px) and (orientation:landscape){
+ :root{--rail:36vw}body{font-size:clamp(14px,3.5vh,18px)}#menuTitle{display:none}button{min-height:9vh;padding:.24em .6em;font-size:.97em}
+ article{padding:1vh 2vw}h1{font-size:1.35em}strong{font-size:1.5em}
 }
 </style>
-<div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas></div>
-<header><strong>AntFarm!</strong>Backyard Lawn</header>
+<div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas><div class="labels"></div></div>
+<header><strong>AntFarm!</strong><b id="budget"></b></header>
 <main><article>
-<h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
-</article><nav aria-label="Choices"></nav></main>
+<small id="context"></small><h1 id="heading" tabindex="-1"></h1><p id="note"></p>
+</article><aside><div id="menuTitle"></div><nav aria-label="Choices"></nav></aside></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=7"></script>
-<script src="colony.js?v=7"></script>
+<script src="farm.js?v=8"></script>
+<script src="colony.js?v=8"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -73,7 +80,7 @@ function paint(){
  $('#hint').textContent=manual?'Space moves · Enter selects':'Enter selects · Space pauses'
  if(label&&!paused){
   buttons[pos].scrollIntoView({block:'nearest'})
-  say(label)
+  say(label+(buttons[pos].recommended?', recommended':''))
  }
  schedule()
 }
@@ -90,22 +97,38 @@ function show(title,info,choices,view){
  if(title!=='Watch colony'){
   const threat=state.day===3||state.day===5
   const camera=title==='Choose your controls'?'Queen':title==='Food'?'Pantry':
-   title==='Build'||title==='Choose a site'?'Nest':threat?'Entrance':state.rooms.length?'Nest':'Queen'
+   title==='Build'||title==='Choose a site'?'Nest':threat?'Entrance':'Nest'
   farm?.camera?.(view||camera)
  }
  pos=-1;cycles=0;paused=false
+ const welcome=['Your first colony','Welcome back'].includes(title)
+ $('#context').textContent=welcome?'Backyard Lawn  /  Day '+state.day:state.guided&&state.day<=7?'Field guide  /  Day '+state.day+' of 7':'Backyard Lawn  /  '+C.season(state)
+ $('#menuTitle').textContent=welcome?'Choose controls':title.startsWith('Day ')?'Plan your day':title.startsWith('Night ')?'Night report':'Your choices'
  $('#heading').textContent=title
  $('#note').textContent=info
  $('#budget').textContent='Food '+state.food+'/'+C.capacity(state)+' · '+C.available(state)+' points · Morale '+state.morale+' · Materials '+C.materials(state)+' · Water '+(state.water??6)+' · Rating '+(state.rating??0)+warning
+ const stats=[['Points',C.available(state)],['Food',state.food+'/'+C.capacity(state)],['Water',state.water??6],['Materials',C.materials(state)],['Morale',state.morale],['Rating',state.rating??0]]
+ const spoken=$('#budget').textContent
+ if($('#budget').nodeType){
+  $('#budget').replaceChildren(...stats.map(([label,value])=>{
+   const cell=document.createElement('span'),amount=document.createElement('em')
+   amount.textContent=value;cell.append(amount,label);return cell
+  }))
+  if(warning)$('#note').textContent+=warning
+ }
+ const tip=tipFor(title)
  $('nav').replaceChildren()
  for(const [name,action] of choices){
   const b=document.createElement('button')
   b.textContent=name
+  b.recommended=name===tip
+  if(b.recommended){b.classList.toggle('next',true);b.setAttribute?.('aria-description','Recommended next step')} 
+  b.setAttribute?.('aria-label',name)
   b.onclick=action
   $('nav').append(b)
  }
  $('#heading').focus({preventScroll:true})
- say(title+'. '+info+'. '+$('#budget').textContent)
+ say(title+'. '+info+'. '+(welcome?'Enter selects. Space pauses automatic scanning.':spoken))
  paint()
 }
 const C=Colony
@@ -136,11 +159,42 @@ function commit(next){
 }
 load()
 function setup(){
- show('Choose your controls','Manage the nest through four seasons. Enter selects. Day '+state.day+'.',[
- ['One switch · automatic',()=>{manual=false;home()}],
- ['Two switches · manual',()=>{manual=true;home()}],
+ const returning=state.day>1||state.orders.length
+ const intro=returning?'Resume day '+state.day+' of your colony. Your orders are saved.':
+ 'You run a colony of 12 ants. Feed the brood, grow the nest and defend the queen. Take as long as you like.'
+ show(returning?'Welcome back':'Your first colony',intro+' One switch: wait, then press Enter. Two switches: Space moves, Enter selects. Or click any choice.',[
+ ['One switch · automatic',()=>{manual=false;start()}],
+ ['Two switches · manual',()=>{manual=true;start()}],
  ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
- ['Settings',()=>settings(setup)]])
+ ['Settings',()=>settings(setup)]],'Nest')
+}
+function start(){
+ if(state.day!==1||state.orders.length||state.guided!==undefined)return home()
+ show('The pantry is full','The ants found more food than they can store. Build a granary before the storm on day 7. The guide will mark each next choice. You can still choose your own plan.',[
+  ['Guide my first days',()=>{commit({...state,guided:true});home()}],
+  ['Play independently',()=>{commit({...state,guided:false});home()}],
+  ['Back',setup]],'Pantry')
+}
+function guidance(){
+ const s=state,d=s.day,has=k=>s.rooms.includes(k)
+ if(!s.guided||s.pending||d>7)return null
+ if(s.orders.length)return ['End day','Planned: '+s.orders.join(', ')+'. End the day to put the ants to work. To change a decision, choose Orders, then Undo last.']
+ if(d<=3&&!has('Sap trap')&&d>1)return ['Build','A spider threatens the gate on day 3. Choose Build, then Sap trap. Your ants will set it before the attack.']
+ if(!C.sites.some(has)&&C.available(s)>=2)return ['Build','The pantry holds eight crumbs. Choose Build, then Food and Granary. The upper bank stays dry when it rains.']
+ if(d===3)return ['End day','The trap is ready. End the day and read the night report to see how the colony handles the spider.']
+ if(d<=5&&!has('Fungus garden'))return ['Build','The storm will stop outdoor foraging. Choose Build, then Food and Fungus garden to grow food underground.']
+ if(d<=6&&s.priority!=='Gather food')return ['Orders','Stock up before the storm. Choose Orders, then Priorities and Gather food.']
+ return ['End day',d===7?'Storm day. The colony needs four crumbs left after dinner and at least 70 morale. End the day to see the result.':'Let your workers build up supplies. End the day when you are ready.']
+}
+function tipFor(title){
+ const g=guidance()
+ if(!g)return ''
+ const project=state.day>1&&state.day<=3&&!state.rooms.includes('Sap trap')?'Sap trap · 3 points':'Food'
+ const crop=C.sites.some(x=>state.rooms.includes(x))?'Fungus garden':'Granary · 2 points'
+ if(title.startsWith('Day '))return g[0]
+ if(title.startsWith('Night '))return 'Continue'
+ return ({Build:project,Food:crop,'Choose a site':'Upper bank · dry',Orders:g[0]==='Orders'?'Priorities':'',
+  'Worker priorities':'Gather food','End day?':'End day','Build here?':'Confirm','Fungus garden':'Confirm','Sap trap':'Confirm'})[title]||''
 }
 function settings(back){
  const refresh=()=>settings(back)
@@ -149,6 +203,7 @@ function settings(back){
  ['Scan interval · '+delay/1000+' seconds',()=>{delay=delay===1800?3000:delay===3000?4500:1800;refresh()}],
  ...(window.speechSynthesis?[['Speech · '+(voice?'on':'off'),()=>{speechSynthesis.cancel();voice=!voice;refresh()}]]:[]),
  ...(farm?.option()||[]).map(([name,toggle])=>[name,()=>{toggle();refresh()}]),
+ [state.guided?'Turn guide off':'Turn guide on',()=>{commit({...state,guided:!state.guided});refresh()}],
  ['Change controls',setup]])
 }
 const back=['Back',home]
@@ -198,7 +253,7 @@ function home(){
   state.sick?'Mites are costing '+state.sick+' food and morale each day. See Advisor.':!state.water&&state.day>7?'Dry taps cost ten morale and three food. Choose Orders then Collect dew.':d===1?'Build an Academy to train defenders or a Granary to stockpile food.':
   d===2&&state.rooms.includes('Academy')?'Train a Soldier today to meet the spider.':
   d<=7?goal:d<=40?'Sites '+(state.visits||[]).length+'/5. Rating '+(state.rating||0)+'/60. Need 70 morale, 4 food and 4 water.':'Free play. The queen has declined retirement.'
- show('Day '+d+' · '+C.season(state),briefing()+' '+current,[
+ show('Day '+d+' · '+C.season(state),guidance()?.[1]||briefing()+' '+current,[
  ['Advisor',advisor],['Colony',colony],['Build',build],['Train & defend',army],
  ['Orders',orders],['Expeditions',trips],['End day',endDay]])
 }
@@ -252,7 +307,7 @@ function east(){catalogue('East gallery',C.wings['Dig east gallery'],east)}
 function care(){catalogue('Care & rest',['Dormitory','Infirmary','Grooming Spa','Mess Hall','Pheromone Club','Midden'],care)}
 function build(){
  const galleries=Object.keys(C.wings).map((k,i)=>state.rooms.includes(k)?[i?'East gallery':'West gallery',i?east:west]:option(k,build))
- show('Build','Dig west for food and welfare. Dig east for research, the Gym and traps. Each gallery returns three materials.',[
+ show('Build',guidance()?(tipFor('Build')==='Food'?'Choose Food to see storage and farming options.':'Select Sap trap to stop the spider at the gate.'):'Dig west for food and welfare. Dig east for research, the Gym and traps. Each gallery returns three materials.',[
   ['Food',food],['Military buildings',military],['Care & rest',care],...galleries,
   ...(!state.rooms.includes('Sap trap')?[option('Sap trap',build,'Sap trap · 3 points')]:[]),back],'Nest')
 }
