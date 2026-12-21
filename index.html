@@ -136,7 +136,7 @@ function commit(next){
 }
 load()
 function setup(){
- show('Choose your controls','Enter selects. Choose a local colony before playing. Day '+state.day+'.',[
+ show('Choose your controls','Manage the nest through four seasons. Enter selects. Day '+state.day+'.',[
  ['One switch · automatic',()=>{manual=false;home()}],
  ['Two switches · manual',()=>{manual=true;home()}],
  ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
@@ -203,7 +203,7 @@ function home(){
  ['Orders',orders],['Expeditions',trips],['End day',endDay]])
 }
 function endDay(){
- show('End day?',briefing()+' '+(state.orders.join(', ')||'No new orders.')+' Bank up to eight points for tomorrow.',[['Cancel',home],['End day',()=>{
+ show('End day?',briefing()+' Home strength before bonuses: '+C.homeStrength(state)+'. '+(state.orders.join(', ')||'No new orders.')+' Bank up to eight points for tomorrow.',[['Cancel',home],['End day',()=>{
   const next=C.resolve(state)
   commit(next)
   if(state.pending)dusk()
@@ -219,7 +219,7 @@ function campaign(){
 function option(k,previous,label=k){
  return [label,()=>{
   const why=C.locked(state,k)
-  const info=C.moves[k]||C.facilities[k]
+  const info=(C.moves[k]||C.facilities[k])+(k in C.places?' Home strength before bonuses: '+C.homeStrength(state,[...state.orders,k])+'.':'')
   const price=C.materials(state)-C.materials({...state,orders:[...state.orders,k]})
   show(k,(why||'Cost: '+C.cost(k)+' points'+(price?' and '+price+' materials':'')+'.')+' '+info,
    why?[['Back',previous]]:[['Cancel',previous],['Confirm',()=>plan(k)]],C.facilities[k]?k:'Nest')
@@ -227,8 +227,8 @@ function option(k,previous,label=k){
 }
 function army(){
  const t=C.enlisted(state)
- show('Train & defend',(t.map(a=>a.caste).join(', ')||'No recruits yet.')+' Base strength '+t.reduce((v,a)=>v+C.strength(a),0)+'. Soldiers add one, Majors three. Scouts extend forecasts. '+briefing(),[
-  back,...Object.keys(C.lessons).map(k=>option(k,army)),option('Rally patrol',army),['Military buildings',military],['Threat guide',guide]])
+ show('Train & defend',(t.map(a=>a.caste).join(', ')||'No recruits yet')+'. Base strength '+t.reduce((v,a)=>v+C.strength(a),0)+'. Soldiers add one, Majors three. Scouts extend forecasts. '+briefing(),[
+  back,...Object.keys(C.lessons).map(k=>option(k,army)),option('Rally patrol',army),['Military buildings',military],['Threat guide',guide]],'Entrance')
 }
 function guide(){
  show('Threat guide','Spider needs 1 defence, wasps and beetles 3, raiders 5. A staffed Barracks or Watchtower adds 1 each. A Drain stops hosepipes. A Decoy fools wasps.',[['Back',army],['Build',build]])
