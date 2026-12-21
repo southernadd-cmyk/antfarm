@@ -378,7 +378,7 @@ function home(){
    for(const [j,tag] of ['small','h2','div'].entries()){
     const el=document.createElement(tag);el.textContent=lines[i+j];block.append(el)
    }
-   panel.append(block)
+   return block
   }))
   if(warning){const alert=document.createElement('div');alert.textContent=warning;panel.append(alert)}
   panel.className=label==='Danger today'?'danger':''
