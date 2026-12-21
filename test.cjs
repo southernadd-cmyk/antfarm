@@ -16,6 +16,7 @@ for(const manual of [false,true]){
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
+ pick("Colony");pick("Watch colony");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
  pick('Orders');pick('Undo last')
@@ -95,3 +96,51 @@ assert.equal(C.capacity(trap),8)
 assert.ok(!C.choices(trap).includes('Sap trap'))
 assert.equal(C.resolve(C.resolve(trap)).report.includes('Spider trapped'),true)
 console.log('Backyard Lawn scenarios passed')
+
+// Exercise real Three.js geometry and transforms without requiring a GPU.
+const Farm=require('./farm.js')
+const THREE=require('./vendor/three.min.js')
+const full={...C.fresh(),rooms:[...C.sites,...Object.keys(C.facilities)],food:16,day:3,
+ ants:Array.from({length:24},(_,id)=>({id,job:'Forage',route:['gate','pantry']}))}
+const snapshot=JSON.stringify(full)
+let frames=0
+class Probe {
+ setSize(){}
+ render(scene,camera){
+  frames++
+  assert.ok(camera.isOrthographicCamera)
+  const mesh=scene.children.find(x=>x.isInstancedMesh)
+  assert.ok(mesh.count>400&&mesh.count<=mesh.instanceMatrix.count)
+  assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+ }
+}
+const draw=Farm.create({...THREE,WebGLRenderer:Probe},{})
+for(const day of [3,5,7])draw({...full,day},5)
+for(const room of [...full.rooms,'nursery','pantry']){
+ for(let t=0;t<90;t+=.25){
+  const [x,y,a]=Farm.position({id:2,job:'Build',route:['gate',room]},t)
+  assert.ok(x>0&&x<620&&y>0&&y<360&&Number.isFinite(a))
+ }
+}
+const noop=()=>{}
+const ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop}),measureText:()=>({width:75})},{get:(o,k)=>o[k]||noop})
+const canvas={getContext:()=>ctx,addEventListener:noop}
+global.document={querySelector:()=>canvas,addEventListener:noop}
+global.window={THREE:{...THREE,WebGLRenderer:Probe}}
+global.matchMedia=()=>({matches:true})
+let scheduled=false
+global.cancelAnimationFrame=()=>{scheduled=false}
+global.requestAnimationFrame=()=>{scheduled=true}
+const farm=Farm.mount()
+farm.update(full)
+assert.equal(frames,4)
+assert.equal(scheduled,false)
+farm.option()[0][1]()
+assert.equal(scheduled,true)
+farm.option()[0][1]()
+assert.equal(scheduled,false)
+window.THREE=undefined
+Farm.mount().update(full)
+assert.equal(canvas.hidden,true)
+assert.equal(JSON.stringify(full),snapshot)
+console.log('Farm transforms, motion and fallback passed')
