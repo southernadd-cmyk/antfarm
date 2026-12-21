@@ -1,7 +1,7 @@
 // Camera faces the glass. Coordinates are in glass-panel units, with y down.
 const Farm=(()=>{
  const nodes={
-  gate:[310,63],pantry:[282,162,'gate'],nursery:[293,280,'pantry'],
+  gate:[310,63],meadow:[217,-20,'gate'],clover:[318,-50,'gate'],log:[421,-20,'gate'],pantry:[282,162,'gate'],nursery:[293,280,'pantry'],
   'upper bank':[99,126,'pantry'],'lower tunnel':[524,183,'gate'],
   'Fungus garden':[441,119,'pantry'],Dormitory:[95,256,'nursery'],
   Infirmary:[514,293,'nursery'],'Sap trap':[189,58,'gate']
@@ -18,19 +18,27 @@ const Farm=(()=>{
   return points
  }
  const paths=Object.fromEntries(Object.keys(nodes).map(k=>[k,pathTo(k)]))
+ const journeys=new Map()
+ function journey(patch,room){
+  if(!patch)return paths[room]
+  const key=patch+':'+room
+  if(!journeys.has(key))journeys.set(key,paths[patch].slice(1).reverse().concat(paths[room]))
+  return journeys.get(key)
+ }
  function position(ant,t){
   const id=ant.id,room=ant.route?.at(-1)||'nursery'
   const [x,y]=nodes[room]
+  if(room==='gate')return [x+12*Math.sin(t),y+7*Math.cos(t),t,false]
   if(ant.job==='Rest'||ant.job==='Shelter'){
    const a=id*2.4+.14*Math.sin(t*.55+id),r=42+id%3*3
    return [x+r*Math.cos(a),y+.65*r*Math.sin(a),a,false]
   }
-  const path=paths[room],end=path.length-1
+  const path=journey(ant.patch,room),end=path.length-1
   const phase=(t*(3.8+id%5*.32)+id*.618*2*end)%(2*end)
   const back=phase>=end,u=back?2*end-phase:phase
   const i=Math.min(end-1,Math.floor(u)),[a,b]=path[i],[c,d]=path[i+1]
   const angle=Math.atan2(d-b,c-a)+(back?Math.PI:0)
-  return [a+(c-a)*(u-i)-5*Math.sin(angle),b+(d-b)*(u-i)+5*Math.cos(angle),angle,!back&&ant.job==='Forage']
+  return [a+(c-a)*(u-i)-5*Math.sin(angle),b+(d-b)*(u-i)+5*Math.cos(angle),angle,!back&&ant.job==='Forage'&&ant.delivered!==0]
  }
  function paint(ctx,s){
   ctx.setTransform(2,0,0,2,0,0)
@@ -102,7 +110,7 @@ const Farm=(()=>{
    function prop(type,tint,x,y,z,a,b,c,rx=0,ry=0,rz=0){
     ;(groups[type]??=[]).push([tint,x,360-y,z,a,b,c,rx,ry,rz])
    }
-   const rooms=['gate','pantry','nursery',...state.rooms]
+   const rooms=['gate','pantry','nursery',...state.rooms,...Object.keys(state.trails||{})]
    const holes=[]
    for(const name of rooms){
     const [x,y]=nodes[name]
@@ -234,7 +242,7 @@ const Farm=(()=>{
   parts.castShadow=parts.receiveShadow=true
   scene.add(parts)
   let view='Queen',last=-1,focus=null
-  const views={Queen:[293,277,163],Entrance:[310,60,167],Pantry:[282,162,168],Nest:[310,177,660]}
+  const views={Queen:[293,277,163],Entrance:[310,60,167],Trails:[310,20,358],Pantry:[282,162,168],Nest:[310,177,660]}
   // A survey ring previews the selected chamber without changing the save.
   const marker=new T.Mesh(new T.TorusGeometry(1,.018,6,72),new T.MeshBasicMaterial({color:0xffdc6d}))
   marker.scale.set(57,39,1)
@@ -321,8 +329,29 @@ const Farm=(()=>{
    part(5,0,3.4,2.7,2.55,2.35,0,spider?dark:0x60200c)
    if(cargo)part(9,0,4,2.6,2,2,0,0xffc52c)
   }
+  const scent=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({transparent:true,opacity:.8}),72)
+  scent.frustumCulled=false
+  scene.add(scent)
+  function signals(state,t){
+   scent.count=0
+   if(view!=='Trails')return
+   for(const [patch,tr] of Object.entries(state.trails||{})){
+    const danger=tr.alarm>tr.food
+    const strength=Math.max(tr.food,tr.alarm)
+    for(let i=0;i<20;i++){
+     const [x,y]=paths[patch][i]
+     obj.position.set(x+6,360-y,2)
+     obj.scale.setScalar(.25+strength*(1.3+.4*Math.sin(t*3+i)))
+     obj.updateMatrix()
+     scent.setMatrixAt(scent.count,obj.matrix)
+     scent.setColorAt(scent.count++,color.set(danger?0xff3730:0x7efee0))
+    }
+   }
+   scent.instanceMatrix.needsUpdate=true
+   if(scent.instanceColor)scent.instanceColor.needsUpdate=true
+  }
   function render(state,t){
-   build(state);frame(t);weather(state,t)
+   build(state);frame(t);weather(state,t);signals(state,t)
    parts.count=0
    insect(293,273,-.24,2.35,.2*Math.sin(t),false,'queen')
    for(const ant of state.ants){
