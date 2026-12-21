@@ -161,7 +161,7 @@ const Farm=(()=>{
    }
    function soil(x,y){
     const layer=y+9*sin(x*.022)+7*sin(x*.044+y*.016)
-    return [0x76412b,0x955537,0x76422b,0x573027,0x41242a][Math.min(4,Math.max(0,Math.floor(layer/76)))]
+    return [0x8a4b30,0x995039,0x78342f,0x562638,0x382338][Math.min(4,Math.max(0,Math.floor(layer/76)))]
    }
    const cols=420,rows=185
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
@@ -169,7 +169,7 @@ const Farm=(()=>{
     const d=distance(x,y)-3,out=d>0
     const z=height(d,x,y)+(R()-.5)*(out?1.4:.5)
     const shade=out?.78+.27*R():.44+.51*Math.min(1,-d/15)+.12*R()
-    const id=vertex(x,y,z,out?soil(x,y):0xefad64,shade)
+    const id=vertex(x,y,z,out?soil(x,y):0xffc16c,shade)
     grid.push({id,x,y,d,out})
    }
    function join(a,b){
@@ -266,14 +266,6 @@ const Farm=(()=>{
    }
    for(const name of rooms){
     const [x,y]=nodes[name]
-    if(name==='upper bank'||name==='lower tunnel'){
-     // A twig-lined store remains visible between harvests.
-     for(let j=-3;j<=3;j++)prop('leaf',j%2?0xb47834:0x945523,x,y+j*5,1,31,3,1.5,0,0,.03*sin(j))
-     for(const side of [-1,1]){
-      prop('round',0x633412,x+side*30,y,4,3,20,4)
-      for(let j=-1;j<=1;j++)prop('round',0xffcd76,x+side*30,y+j*12,6,4,1.6,3)
-     }
-    }
     if(['Academy','Gym','Barracks','Watchtower','Acid sprayer','Decoy'].includes(name)){
      for(let i=-2;i<=2;i++){
       const h=name==='Watchtower'?44:15+5*(i%2)
@@ -290,7 +282,7 @@ const Farm=(()=>{
       prop('round',tint,x+27*cos(a),y+16*sin(a),5,7,6,5+i%3*4)
      }
     }
-    if(name==='Fungus garden'||name==='Infirmary'){
+    if(name==='Fungus garden'){
      for(let i=0;i<12;i++){
       const u=x+R()*65-32,v=y+R()*30-15,h=5+R()*10
       prop('round',0xffe3b5,u,v,h/2,2,2,h/2)
@@ -298,28 +290,99 @@ const Farm=(()=>{
       for(let j=0;j<4;j++)prop('round',0xffeaca,u+cos(j*1.6)*3,v+sin(j*1.6)*3,h+2.5,.8,.8,.6)
      }
     }
-    if(name==='Dormitory')for(let i=0;i<16;i++)prop('leaf',0x87ac35,x+R()*68-34,y+R()*35-17,1,11,4,1,0,0,R()*6)
-    if(name==='Sap trap')for(let i=0;i<14;i++)prop('round',0xf4840a,x+R()*48-24,y+R()*25-12,1,7,5,4)
    }
-   // Bent stems cradle the brood and a raised leaf bed supports the queen.
-   for(let i=0;i<25;i++){
-    const a=2*PI*i/25
-    prop('leaf',i%2?0xe4a241:0xa8572a,212+34*cos(a),273+15*sin(a),1,2,8,2,0,0,-a)
+   // A tiny municipal works department. Dimensions are half-extents.
+   const brass=0xffb122,iron=0x35344a,cream=0xfff4d2,teal=0x128d93,red=0xd92c3c
+   for(const name of rooms){
+    if(['meadow','clover','log'].includes(name)||name.startsWith('Dig '))continue
+    const [x,y]=nodes[name]
+    const box=(u,v,z,a,b,c,t,r=0)=>prop('box',t,x+u,y+v,z,a,b,c,0,0,r)
+    const ball=(u,v,z,a,b,c,t)=>prop('round',t,x+u,y+v,z,a,b,c)
+    const clinic=name==='Infirmary',royal=name==='royal',kids=name==='nursery',gate=name==='gate'
+    const colour=clinic?0x1ea8a7:royal?0xac1752:kids?0x2983bd:gate?0xe34226:name==='pantry'?0x399555:0xbe5423
+    const w=gate?23:43
+    // Banded iron arch, rivets and hanging work lights.
+    for(const dir of [-1,1]){
+     const dx=dir*w
+     box(dx,-9,4,3,15,4,iron)
+     box(dx,-9,8,1.7,14,1,brass)
+     for(const dy of [-21,-5,4]){
+      box(dx,dy,6,4,2,4,iron)
+      ball(dx,dy,10,1.4,1.4,1.2,cream)
+     }
+     box(dx*.73,-22,8,.85,6,1,iron)
+     ball(dx*.73,-16,9,4,4,3,0xffed69)
+     box(dx*.73,-19,10,5,1.5,2,colour)
+    }
+    box(0,-27,4,w,4,4,iron)
+    box(0,-26,8,w,2.5,1.6,colour)
+    box(0,-28,10,w,0.65,.6,cream)
+    if(gate||name==='Sap trap'){
+     for(let i=-w+4;i<w-1;i+=7)box(i,-26,10,1.9,3,1,brass,.42)
+    }
+    if(clinic||kids||name==='Dormitory'){
+     for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)
+      box(i*9,j*8,0,4.4,3.9,.6,(i+j)%2?0x85ced0:0xd9f2dc)
+     if(!kids)for(const u of [-24,0,24]){
+      box(u,1,2,9,15,2,iron)
+      box(u,0,4,8,14,2,cream)
+      box(u,-10,7,7,3.7,2,0xffffff)
+      box(u,5,6,8,9,2,clinic?0x26b9bc:0x3754ba)
+      box(u,-2,8,8,1.5,1,cream)
+      box(u,15,6,9,1.4,4,teal)
+     }
+     if(clinic){
+      box(0,-25,12,11,10,2,iron);box(0,-25,15,10,9,2,cream)
+      box(0,-25,18,6,2,1,red);box(0,-25,18,2,6,1,red)
+     }
+     if(kids)for(let i=-2;i<=2;i++){
+      box(i*11,6,1,5,10,1,teal)
+      box(i*11,6,2,4.3,8,1,0xffbe50)
+      for(const j of [-1,1])ball(i*11+j*4,14,4,1.3,1.3,2,red)
+     }
+    }
+    if(royal){
+     box(0,4,0,33,20,1,brass);box(0,4,1,31,19,.6,0xb3234a)
+     for(const d of [-1,1]){
+      box(d*31,-3,6,4,19,5,0x741738)
+      for(let j=-1;j<=1;j++)ball(d*31+j*2,-4,11,1.6,19,2,j?0xc31841:0xff4845)
+      for(const v of [-22,5,17])box(d*31,v,12,5,1.4,2,brass)
+      ball(d*31,-23,12,5,5,6,brass)
+     }
+     for(let i=-2;i<=2;i++)ball(i*9,-21,6,6,7,4,0xe13448)
+    }
+    if(name==='pantry'||name==='upper bank'||name==='lower tunnel'){
+     for(const u of [-31,31]){
+      box(u,0,3,8,19,3,0x502429)
+      for(let i=-1;i<=1;i++){
+       const dy=i*12
+       box(u,dy+5,7,9,1,2,0xf0ab4a)
+       for(const j of [-1,1]){
+        box(u+j*3.6,dy,7,2.9,4,3,[0xc82632,0x3eb478,0xf09919][i+1])
+        box(u+j*3.6,dy-4,8,3,1,4,cream)
+        box(u+j*3.6,dy,10,2.5,1,.7,cream)
+       }
+      }
+     }
+     box(0,0,0,22,17,.6,0x884428)
+     for(let i=-3;i<=3;i++)box(0,i*5,1,22,2.2,1,0xc27a37)
+    }
+    if(name==='Sap trap'){
+     box(0,0,1,32,18,2,iron)
+     for(let i=-3;i<=3;i++)box(i*9,0,4,3,16,2,0x84929a)
+     for(let j=-1;j<=1;j++)ball(j*12,0,7,9,13,6,0xff8d05)
+    }
    }
-   for(let i=0;i<12;i++){
-    const a=2*PI*i/12
-    prop('leaf',i%2?0xd48a2c:0xffc957,388+24*cos(a),238+14*sin(a),.2,14,6,1,0,0,-a)
-   }
-   for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,189+i*11,275,3.2,4,7,3.6,0,0,.6*sin(i))
+   for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,190+i*11,274,5,4,7,3.6,0,0,.6*sin(i))
    const stores=['pantry',...state.rooms.filter(n=>n==='upper bank'||n==='lower tunnel')]
    for(let i=0;i<state.food;i++){
     const [x,y]=nodes[stores[i<8?0:1+Math.floor((i-8)/4)]]
-    prop('stone',i%2?0xffba25:0xe4780c,x-21+i%4*13,y+9-Math.floor(i%8/4)*15,4,7,5,5,R(),R(),R()*6)
+    prop('stone',i%2?0xffba25:0xe4780c,x-15+i%4*10,y+7-Math.floor(i%8/4)*13,6,5,5,5,R(),R(),R()*6)
    }
    const dummy=new T.Object3D()
    for(const [type,items] of Object.entries(groups)){
-    const geometry=type==='stone'?new T.IcosahedronGeometry(1,0):new T.SphereGeometry(1,type==='leaf'?6:12,type==='leaf'?4:8)
-    const mesh=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.75}),items.length)
+    const geometry=type==='box'?new T.BoxGeometry(2,2,2):type==='stone'?new T.IcosahedronGeometry(1,0):new T.SphereGeometry(1,type==='leaf'?6:12,type==='leaf'?4:8)
+    const mesh=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.58}),items.length)
     items.forEach(([t,x,y,z,a,b,c,rx,ry,rz],i)=>{
      dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'ZYX');dummy.scale.set(a,b,c)
      dummy.updateMatrix()
@@ -330,12 +393,86 @@ const Farm=(()=>{
    }
   }
  }
- function create(T,canvas){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true})
+ // A small depth-buffer renderer for devices with WebGL disabled. The colony
+ // mesh and camera are shared. Cache static scenery between simulation ticks.
+ function software(T,canvas){
+  const ctx=canvas.getContext('2d',{alpha:false})
+  const view=new T.Matrix4(),model=new T.Matrix4(),mvp=new T.Matrix4(),inst=new T.Matrix4()
+  const normal=new T.Matrix3(),rgb=new T.Color(),v=new T.Vector3(),n=new T.Vector3()
+  let width,height,picture,pixels,depth,bg,bgDepth,stamp='',points=new Float32Array(0)
+  const lod=new T.SphereGeometry(1,7,4)
+  const gamma=Float32Array.from({length:2001},(_,i)=>Math.min(255,255*Math.pow(i/1000,1/2.2)))
+  function channel(a){return gamma[Math.min(2000,Math.max(0,Math.floor(a*1000)))]}
+  function draw(mesh){
+   if(!mesh.visible)return
+   const g=mesh.isInstancedMesh&&mesh.geometry.type==='SphereGeometry'?lod:mesh.geometry
+   const {position:p,normal:norm,color:c}=g.attributes,indices=g.index?.array
+   if(points.length<p.count*6)points=new Float32Array(p.count*6)
+   const P=points
+   for(let k=0;k<(mesh.isInstancedMesh?mesh.count:1);k++){
+    model.copy(mesh.matrixWorld)
+    rgb.copy(mesh.material.color)
+    if(mesh.isInstancedMesh){
+     mesh.getMatrixAt(k,inst)
+     model.multiply(inst)
+     if(mesh.instanceColor)mesh.getColorAt(k,rgb)
+     v.setFromMatrixPosition(model).applyMatrix4(view)
+     if(Math.abs(v.x)>1.6||Math.abs(v.y)>1.65||v.z>1)continue
+    }
+    mvp.multiplyMatrices(view,model)
+    normal.getNormalMatrix(model)
+    for(let i=0,j=0;i<p.count;i++,j+=6){
+     v.fromBufferAttribute(p,i).applyMatrix4(mvp)
+     P[j]=(1+v.x)*width*.5;P[j+1]=(1-v.y)*height*.5;P[j+2]=v.z
+     n.fromBufferAttribute(norm,i).applyNormalMatrix(normal)
+     const light=.45+1.04*Math.max(0,-.42*n.x+.53*n.y+.74*n.z)+.19*n.y
+     P[j+3]=channel(light*(c?c.getX(i):rgb.r))
+     P[j+4]=channel(light*(c?c.getY(i):rgb.g))
+     P[j+5]=channel(light*(c?c.getZ(i):rgb.b))
+    }
+    for(let i=0;i<(indices?indices.length:p.count);i+=3){
+     const a=(indices?indices[i]:i)*6,b=(indices?indices[i+1]:i+1)*6,d=(indices?indices[i+2]:i+2)*6
+     const x=P[a],y=P[a+1],u=P[b]-x,vv=P[b+1]-y,r=P[d]-x,s=P[d+1]-y,area=u*s-r*vv
+     if(area>=-.0001)continue
+     const x0=Math.max(0,Math.ceil(Math.min(x,P[b],P[d]))),x1=Math.min(width-1,Math.max(x,P[b],P[d]))
+     const y0=Math.max(0,Math.ceil(Math.min(y,P[b+1],P[d+1]))),y1=Math.min(height-1,Math.max(y,P[b+1],P[d+1]))
+     for(let j=y0;j<=y1;j++)for(let h=x0;h<=x1;h++){
+      const l=((h-x)*s-(j-y)*r)/area,m=(u*(j-y)-vv*(h-x))/area,o=1-l-m
+      if(l<0||m<0||o<0)continue
+      const z=o*P[a+2]+l*P[b+2]+m*P[d+2],at=j*width+h
+      if(z>depth[at]||z< -1)continue
+      depth[at]=z
+      for(let q=0;q<3;q++)pixels[at*4+q]=o*P[a+3+q]+l*P[b+3+q]+m*P[d+3+q]
+     }
+    }
+   }
+  }
+  return {shadowMap:{},setSize(w,h){
+   const scale=Math.min(1,1260/w,800/h)
+   width=canvas.width=Math.round(w*scale);height=canvas.height=Math.round(h*scale)
+   picture=ctx.createImageData(width,height);pixels=picture.data
+   depth=new Float32Array(width*height);stamp=''
+  },render(scene,camera){
+   scene.updateMatrixWorld();camera.updateMatrixWorld()
+   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   const land=scene.children.find(o=>o.isGroup)
+   const key=land.id+'|'+view.elements.join()
+   if(key!==stamp){
+    depth.fill(1)
+    for(let i=0;i<pixels.length;i+=4){pixels[i]=112;pixels[i+1]=202;pixels[i+2]=246;pixels[i+3]=255}
+    land.children.forEach(draw)
+    bg=pixels.slice();bgDepth=depth.slice();stamp=key
+   }else{pixels.set(bg);depth.set(bgDepth)}
+   scene.children.filter(o=>o.isMesh).forEach(draw)
+   ctx.putImageData(picture,0,0)
+  }}
+ }
+ function create(T,canvas,cpu=false){
+  const renderer=cpu?software(T,canvas):new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,2,1600)
-  scene.background=new T.Color(0x99daed)
+  scene.background=new T.Color(0x71cef6)
   scene.fog=new T.FogExp2(0xf3d198,.00028)
   const sun=new T.DirectionalLight(0xffe7b6,2.55)
   sun.position.set(100,420,440)
@@ -348,7 +485,7 @@ const Farm=(()=>{
   rim.position.set(1,-.4,.4)
   scene.add(sun,sun.target,rim,new T.HemisphereLight(0xffecd4,0x946664,1.55))
   const build=habitat(T,scene)
-  const parts=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({roughness:.34}),1000)
+  const parts=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({roughness:.34}),1600)
   parts.frustumCulled=false
   parts.castShadow=parts.receiveShadow=true
   scene.add(parts)
@@ -384,8 +521,9 @@ const Farm=(()=>{
    const deep=wide||state.rooms.includes('Academy')
    views.Nest=[310,deep?182:138,deep?865:694]
    const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
-   const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
-   if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
+   const ratio=cpu?Math.min(1,1260/width,800/height):Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
+   if((cpu&&!canvas.dataset.ready)||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
+   if(cpu)canvas.dataset.ready='yes'
    const site=nodes[view]
    marker.visible=!!site
    if(site)marker.position.set(site[0],360-site[1],47)
@@ -394,7 +532,7 @@ const Farm=(()=>{
    const span=wide?1130:state.rooms.length?635:472
    const pitch=overview?-.215:surface?-.33:Math.max(.05,.66-.001*aim[2])
    const target=[...aim,pitch,overview?.14:0,overview?span:Math.min(241,aim[2])]
-   const blend=last<0||t<=last?1:1-Math.exp(-6*(t-last))
+   const blend=cpu||last<0||t<=last?1:1-Math.exp(-6*(t-last))
    last=t
    focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
    const [x,y,size,tilt,yaw,extent]=focus
@@ -443,6 +581,23 @@ const Farm=(()=>{
    part(-2.2,0,3,1.3,1.2,1.25,0,0x64270f)
    part(.4,0,3,beetle?7:2.8,beetle?5:2,beetle?5:2,0,beetle?0x117768:0x893013)
    part(5,0,3.4,2.7,2.55,2.35,0,spider?dark:0x60200c)
+   if(!spider&&!beetle){
+    for(const d of [-1,1]){
+     part(6,d*1.76,5.2,1.55,1.36,1.2,0,0xffffe1)
+     part(6.64,d*1.74,6,.68,.74,.7,0,0x17112d)
+    }
+    if(queen){
+     part(3.6,0,6.3,1.6,3.8,1.6,0,0xffae0b)
+     for(let i=-1;i<=1;i++){
+      part(2.5,i*2.6,7,1.6,.8,1.2,0,0xffce2a)
+      part(1.2,i*2.6,7.6,.75,.75,.75,0,0xff3969)
+     }
+    }else if(kind!=='Soldier'&&kind!=='Major'&&kind!=='Scout'){
+     part(3.4,0,5.7,2.45,3,1.3,0,0xffb50b)
+     part(5,0,6.2,.6,3.2,.48,0,0xffd027)
+     part(3.6,0,6.8,1.5,.42,.35,0,0xffe974)
+    }
+   }
    if(kind==='Soldier'||kind==='Major'){
     part(5,0,4,3.8,3.5,3,0,0x962508)
     for(const side of [-1,1])part(9,side*2,3,3,1,.85,-side*.3,0xffdb8d)
@@ -480,10 +635,10 @@ const Farm=(()=>{
     const [x,y,a,food]=position(ant,t)
     if(state.day===1&&ant.id<9){
      const [u,v,angle]=position({id:ant.id,job:'Patrol',route:['gate',ant.id%3===0?'royal':ant.id%3===1?'nursery':'pantry']},t)
-     insect(u,v,angle,1,t*9+ant.id,false,'worker')
+     insect(u,v,angle,1.17,t*9+ant.id,false,'worker')
      continue
     }
-    insect(x,y,a,ant.caste==='Major'?1.65:ant.caste==='Soldier'?1.3:1,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,ant.caste||'worker')
+    insect(x,y,a,ant.caste==='Major'?1.65:ant.caste==='Soldier'?1.4:1.17,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,ant.caste||'worker')
    }
    const threat=state.day<=7?(state.day===3?'spider':state.day===5?'beetle':''):({6:'beetle',9:'spider'})[(state.day-8)%10]
    if(threat)insect(310+20*Math.sin(t),55,Math.PI/2,2,t*6,false,threat)
@@ -522,12 +677,20 @@ const Farm=(()=>{
  function mount(){
   const base=document.querySelector('#earth'),canvas=document.querySelector('#insects')
   const ctx=base.getContext('2d')
-  let render,state,frame,last=0,time=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let cpu=false,render,state,frame,last=0,time=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches
   function fallback(){
    render=null
    cancelAnimationFrame(frame)
    canvas.hidden=true
    canvas.parentElement?.querySelector(".labels")?.replaceChildren()
+   if(window.THREE&&!cpu&&base.nodeType){
+    cpu=true
+    render=create(window.THREE,base,true)
+    base.dataset.renderer='software'
+    if(current)render.camera(current,true)
+    if(state)update(state)
+    return
+   }
    if(!state)return
    paint(ctx,state)
    for(const ant of [...state.ants,{id:-1}]){
@@ -541,7 +704,7 @@ const Farm=(()=>{
   }
   function tick(now){
    if(!render||document.hidden)return
-   if(now-last>=40||still||!last){
+   if(now-last>=(cpu?90:40)||still||!last){
     time+=Math.min(80,now-last)/1000;last=now
     try{render(state,time)}catch(error){console.error(error);fallback();return}
    }
@@ -552,7 +715,8 @@ const Farm=(()=>{
    if(!render)return fallback()
    last=0;tick(performance.now())
   }
-  try{render=create(window.THREE,canvas)}catch{render=null}
+  let current
+  try{render=create(window.THREE,canvas)}catch{fallback()}
   // The briefing can resize the cutaway without a window resize.
   if(globalThis.ResizeObserver)new ResizeObserver(()=>{
    if(still&&state&&render)update(state)
@@ -560,7 +724,6 @@ const Farm=(()=>{
   else globalThis.addEventListener?.('resize',()=>{if(state)update(state)})
   canvas.addEventListener('webglcontextlost',fallback)
   document.addEventListener('visibilitychange',()=>{if(state)update(state)})
-  let current
   function camera(name){
    if(!render||current===name)return
    current=name
