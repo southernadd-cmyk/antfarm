@@ -83,59 +83,220 @@ const Farm=(()=>{
   if(s.day===3||s.day===5)label(180,22,s.day===3?'Spider':'Beetle')
   if(s.day===7)label(310,23,'Storm')
  }
+ function habitat(T,scene){
+  let key='',land
+  return state=>{
+   const signature=[state.rooms.join('/'),state.food,state.brood.length,state.day].join(':')
+   if(signature===key)return
+   key=signature
+   if(land){
+    scene.remove(land)
+    land.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+   }
+   land=new T.Group()
+   scene.add(land)
+   let seed=401
+   const R=()=>((seed=seed*16807%2147483647)/2147483647)
+   const {sin,cos,PI}=Math
+   const groups={}
+   function prop(type,tint,x,y,z,a,b,c,rx=0,ry=0,rz=0){
+    ;(groups[type]??=[]).push([tint,x,360-y,z,a,b,c,rx,ry,rz])
+   }
+   const rooms=['gate','pantry','nursery',...state.rooms]
+   const holes=[]
+   for(const name of rooms){
+    const [x,y]=nodes[name]
+    holes.push([x,y,name==='gate'?39:62,name==='gate'?32:42])
+    for(const [a,b] of paths[name])holes.push([a,b,19,19])
+   }
+   function distance(x,y){
+    let d=100
+    for(const [a,b,w,h] of holes){
+     if(Math.abs(x-a)>w+60||Math.abs(y-b)>h+60)continue
+     d=Math.min(d,(Math.hypot((x-a)/w,(y-b)/h)-1)*h)
+    }
+    return d+2*sin(.17*x+.09*y)+1.3*cos(.23*y-.1*x)
+   }
+   function height(d,x,y){
+    const f=Math.min(1,Math.max(0,d/16))
+    return f*f*(3-2*f)*(22+4*sin(x*.078)+3*cos(y*.095)+2*cos((x+y)*.33))
+   }
+   const ground=new T.PlaneGeometry(1160,890,320,255)
+   const pos=ground.attributes.position,colors=[]
+   for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i)+310,y=180-pos.getY(i),d=distance(x,y)
+    const z=height(d,x,y)
+    pos.setXYZ(i,x,360-y,z+(d<0?.45:2)*R()-1)
+    const color=new T.Color(d<-5?0xe1a364:d<1?0x9e5a35:d<9?0x6b3726:d<18?0x894626:0x593123)
+    color.multiplyScalar((.69+R()*.47)*(.9+.1*sin(x*.3+sin(y*.2))))
+    colors.push(color.r,color.g,color.b)
+   }
+   ground.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   ground.computeVertexNormals()
+   const dirt=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1}))
+   dirt.receiveShadow=dirt.castShadow=true
+   land.add(dirt)
+   for(let i=0;i<4900;i++){
+    const x=R()*870-130,y=R()*590-120,d=distance(x,y),z=height(d,x,y)
+    const size=d<0?.18+R()*.56:1+R()**3*6
+    prop('stone',[0x42271f,0x8e5134,0x9f6743,0x5e392c,0xd09259][i%5],x,y,z-.55,size*1.3,size,size*.86,R(),R(),R()*6)
+    if(d<21||i%3)continue
+    const moss=sin(x*.046)+cos(y*.052)+sin(x*.019+y*.04)
+    if(moss<.4&&y>70)continue
+    prop('stone',i%2?0x4e7023:0x67862d,x,y,z,9,7,4)
+    for(let j=0;j<8;j++){
+     const a=R()*6.28,k=R()*7,h=3+R()*(y<90?17:7)
+     prop('leaf',[0x719c26,0xa6bf36,0x3c721c,0x628927][j%4],x+k*cos(a),y+k*sin(a),z+h*.58,1.4,.5,h,.8*R(),.8*R(),a)
+    }
+   }
+   for(const [x,y] of [[208,255],[368,316],[390,217],[184,113],[410,49],[247,51],[100,204],[530,100],[68,316],[466,248]]){
+    const d=distance(x,y)
+    if(d<18)continue
+    const z=height(d,x,y)
+    for(let i=0;i<7;i++){
+     const a=i*.897
+     prop('leaf',i%2?0x509633:0x2f741e,x+9*cos(a),y-9*sin(a),z+5,13,5,1.3,0,-.4,a)
+    }
+    for(let j=0;j<3;j++){
+     const a=x+j*2,h=15+R()*19,u=x+cos(a)*10,v=y+sin(a)*10
+     prop('leaf',0x5f8722,u,v,z+h/2,.85,.85,h/2)
+     for(let i=0;i<9;i++){
+      const f=i*PI*2/9
+      prop('leaf',j===1?0xffb112:0xfff3cd,u+5*cos(f),v-5*sin(f),z+h,5,2,.9,0,-.3,f)
+     }
+     prop('round',0xec8610,u,v,z+h,3.6,3.6,2.4)
+    }
+   }
+   for(const name of rooms){
+    const [x,y]=nodes[name]
+    if(name==='Fungus garden'||name==='Infirmary'){
+     for(let i=0;i<12;i++){
+      const u=x+R()*65-32,v=y+R()*30-15,h=5+R()*10
+      prop('round',0xffe3b5,u,v,h/2,2,2,h/2)
+      prop('round',name==='Infirmary'?0x7ccdc3:0xd64719,u,v,h,6,6,3)
+      for(let j=0;j<4;j++)prop('round',0xffeaca,u+cos(j*1.6)*3,v+sin(j*1.6)*3,h+2.5,.8,.8,.6)
+     }
+    }
+    if(name==='Dormitory')for(let i=0;i<16;i++)prop('leaf',0x87ac35,x+R()*68-34,y+R()*35-17,1,11,4,1,0,0,R()*6)
+    if(name==='Sap trap')for(let i=0;i<14;i++)prop('round',0xf4840a,x+R()*48-24,y+R()*25-12,1,7,5,4)
+   }
+   for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,269+i*11,301,3.2,4,7,3.6,0,0,.6*sin(i))
+   const stores=['pantry',...state.rooms.filter(n=>n==='upper bank'||n==='lower tunnel')]
+   for(let i=0;i<state.food;i++){
+    const [x,y]=nodes[stores[i<8?0:1+Math.floor((i-8)/4)]]
+    prop('stone',i%2?0xffba25:0xe4780c,x-21+i%4*13,y+9-Math.floor(i%8/4)*15,4,7,5,5,R(),R(),R()*6)
+   }
+   const dummy=new T.Object3D()
+   for(const [type,items] of Object.entries(groups)){
+    const geometry=type==='stone'?new T.IcosahedronGeometry(1,0):new T.SphereGeometry(1,type==='leaf'?6:12,type==='leaf'?4:8)
+    const mesh=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.75}),items.length)
+    items.forEach(([t,x,y,z,a,b,c,rx,ry,rz],i)=>{
+     dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'ZYX');dummy.scale.set(a,b,c)
+     dummy.updateMatrix()
+     mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color(t))
+    })
+    mesh.castShadow=mesh.receiveShadow=true
+    land.add(mesh)
+   }
+  }
+ }
  function create(T,canvas){
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-  renderer.setSize(1240,720,false)
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(0,620,360,0,1,300)
-  camera.position.z=180
-  const sun=new T.DirectionalLight(0xffefd3,2.7)
-  sun.position.set(-3,6,5)
-  scene.add(sun,new T.HemisphereLight(0xfff7eb,0x855143,1.8))
-  const parts=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshStandardMaterial({roughness:.42}),800)
+  const renderer=new T.WebGLRenderer({canvas,antialias:true})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,2,1600)
+  scene.background=new T.Color(0xadc999)
+  scene.fog=new T.FogExp2(0xf3d198,.00058)
+  const sun=new T.DirectionalLight(0xffe7b6,2.55)
+  sun.position.set(100,420,440)
+  sun.target.position.set(310,180,0)
+  sun.castShadow=true
+  Object.assign(sun.shadow.camera,{left:-390,right:390,top:370,bottom:-370,near:5,far:1100})
+  sun.shadow.mapSize.set(2048,2048)
+  sun.shadow.normalBias=.55
+  const rim=new T.DirectionalLight(0xaedcff,1.3)
+  rim.position.set(1,-.4,.4)
+  scene.add(sun,sun.target,rim,new T.HemisphereLight(0xffecd4,0x946664,1.55))
+  const build=habitat(T,scene)
+  const parts=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({roughness:.34}),1000)
   parts.frustumCulled=false
+  parts.castShadow=parts.receiveShadow=true
   scene.add(parts)
+  let view='Queen',last=-1,focus=null
+  const views={Queen:[293,277,138],Entrance:[310,60,167],Pantry:[282,162,168],Nest:[310,177,605]}
+  function frame(t){
+   const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
+   const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
+   if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
+   const target=views[view]||views.Nest
+   const blend=last<0||t<=last?1:1-Math.exp(-6*(t-last))
+   last=t
+   focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
+   const [x,y,size]=focus
+   camera.aspect=width/height
+   const portrait=width<=760&&height>width
+   const dist=size*Math.max(1,1.43/camera.aspect)*(portrait?1.32:1)
+   const tilt=.91-.00042*size
+   camera.position.set(x,360-y-dist*Math.sin(tilt),dist*Math.cos(tilt))
+   camera.up.set(0,0,1)
+   camera.lookAt(x,360-y,0)
+   camera.setViewOffset(width,height,portrait?0:width*.15,portrait?height*.23:0,width,height)
+   camera.updateProjectionMatrix()
+  }
   const obj=new T.Object3D(),color=new T.Color()
   function insect(x,y,angle,scale,gait,cargo,kind){
    const spider=kind==='spider',beetle=kind==='beetle',queen=kind==='queen'
-   const dark=spider?0x251635:beetle?0x094939:queen?0x8c2b11:0x331716
+   const dark=spider?0x251635:beetle?0x094939:queen?0x40150d:0x321710
    const c=Math.cos(angle),s=Math.sin(angle)
-   function part(a,b,z,w,h,d,rot,tint){
+   function part(a,b,z,w,h,d,rot,tint,pitch=0){
     obj.position.set(x+scale*(c*a-s*b),360-y-scale*(s*a+c*b),scale*z)
-    obj.rotation.z=-angle-rot
+    obj.rotation.set(0,pitch,-angle-rot,'ZYX')
     obj.scale.set(w*scale,h*scale,d*scale)
     obj.updateMatrix()
     parts.setMatrixAt(parts.count,obj.matrix)
     parts.setColorAt(parts.count++,color.set(tint))
    }
-   function limb(a,b,u,v,width){
-    part((a+u)/2,(b+v)/2,1,Math.hypot(u-a,v-b)/2+.35,width,width,Math.atan2(v-b,u-a),dark)
+   function limb(a,b,z,u,v,h,width){
+    const len=Math.hypot(u-a,v-b)
+    part((a+u)/2,(b+v)/2,(z+h)/2,Math.hypot(len,h-z)/2+.25,width,width,Math.atan2(v-b,u-a),dark,-Math.atan2(h-z,len))
    }
    for(const side of [-1,1]){
     for(let i=0;i<(spider?4:3);i++){
-     const a=i-(spider?1.5:1),swing=Math.sin(gait+i*Math.PI)*side
+     const a=i-(spider?1.5:1),phase=gait+i*Math.PI+(side<0?Math.PI:0)
+     const swing=Math.sin(phase),lift=Math.max(0,Math.cos(phase))
      const knee=a*3+swing,foot=a*5+2*swing
-     limb(a,0,knee,side*4,.58)
-     limb(knee,side*4,foot,side*(spider?10:7),.5)
+     limb(a,0,2.6,knee,side*4,4+lift,.55)
+     limb(knee,side*4,4+lift,foot,side*(spider?10:7),.2+lift,.38)
+     limb(foot,side*(spider?10:7),.2+lift,foot+1,side*(spider?11:8),.16+lift,.21)
     }
-    if(!spider)limb(5,side,10,side*(4+Math.cos(gait*.33)),.48)
+    if(!spider){
+     limb(6,side,4,8,side*3,5,.24)
+     limb(8,side*3,5,11,side*(5+Math.cos(gait*.33)),3,.19)
+     part(5,side*2.1,4.15,.95,.74,.8,0,0x100d0a)
+     part(7.4,side*.92,2.7,1.4,.42,.48,-side*.42,0x22110b)
+    }
    }
-   part(-5,0,3,queen?6:4,spider?5:3,3,0,dark)
-   part(0,0,3,beetle?7:2.7,beetle?5:2,beetle?5:2,0,beetle?0x117768:dark)
-   part(5,0,3,2.6,2.5,2.4,0,dark)
+   part(-6,0,3.6,queen?5.8:4,spider?5:queen?3.8:2.8,queen?3.5:2.7,0,dark)
+   part(-2.2,0,3,1.3,1.2,1.25,0,0x64270f)
+   part(.4,0,3,beetle?7:2.8,beetle?5:2,beetle?5:2,0,beetle?0x117768:0x893013)
+   part(5,0,3.4,2.7,2.55,2.35,0,spider?dark:0x60200c)
    if(cargo)part(9,0,4,2.6,2,2,0,0xffc52c)
   }
-  return (state,t)=>{
+  function render(state,t){
+   build(state);frame(t)
    parts.count=0
-   insect(293,273,0,2.15,.2*Math.sin(t),false,'queen')
+   insect(293,273,-.24,2.35,.2*Math.sin(t),false,'queen')
    for(const ant of state.ants){
     const [x,y,a,food]=position(ant,t)
     insect(x,y,a,1,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,'worker')
    }
-   if(state.day===3||state.day===5)insect(310+20*Math.sin(t),24,Math.PI/2,2,t*6,false,state.day===3?'spider':'beetle')
+   if(state.day===3||state.day===5)insect(310+20*Math.sin(t),55,Math.PI/2,2,t*6,false,state.day===3?'spider':'beetle')
    parts.instanceMatrix.needsUpdate=true
    parts.instanceColor.needsUpdate=true
    renderer.render(scene,camera)
   }
+  render.camera=(name,snap)=>{view=name;if(snap)last=-1}
+  return render
  }
  function mount(){
   const base=document.querySelector('#earth'),canvas=document.querySelector('#insects')
@@ -167,12 +328,17 @@ const Farm=(()=>{
   function update(s){
    state=s;cancelAnimationFrame(frame)
    if(!render)return fallback()
-   paint(ctx,state);last=0;tick(performance.now())
+   last=0;tick(performance.now())
   }
   try{render=create(window.THREE,canvas)}catch{render=null}
   canvas.addEventListener('webglcontextlost',fallback)
   document.addEventListener('visibilitychange',()=>{if(state)update(state)})
-  return {update,option:()=>render?[[still?'Motion · off':'Motion · on',()=>{still=!still;update(state)}]]:[]}
+  function camera(name){
+   if(!render)return
+   render.camera(name,still)
+   if(still)update(state)
+  }
+  return {update,camera,option:()=>render?[[still?'Motion · off':'Motion · on',()=>{still=!still;update(state)}]]:[]}
  }
  return {mount,position,create,paint}
 })()
