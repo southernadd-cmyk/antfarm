@@ -50,6 +50,14 @@ for(const manual of [false,true]){
   'Train & defend','Train Soldier','Confirm','Orders','Undo last','Train & defend','Train Soldier','Confirm','End day','End day','Continue',
   'Expeditions','Picnic Blanket','Confirm','End day','End day','Continue','Build','Dig east gallery','Confirm','End day','End day','Continue'])pick(name)
  assert.match(nodes['#heading'].textContent,/Day 12/)
+ // Reproduce a returning player with a day-three infirmary order.
+ for(const name of ['Advisor','Restart colony','Start again','End day','End day','Continue','End day','End day','Continue','Build','Care & rest','Infirmary','Confirm'])pick(name)
+ assert.match(nodes['#note'].textContent,/spider will attack today.*ordered an infirmary.*treat bites.*End day/i)
+ assert.doesNotMatch(nodes['#note'].textContent,/Planned:|Today ·/)
+ pick('Build');pick('Sap trap · 3 points');pick('Confirm')
+ assert.match(nodes['#note'].textContent,/defences will stop the attack/)
+ pick('Orders');pick('Undo last')
+ assert.match(nodes['#note'].textContent,/disrupt food gathering/)
  // A fresh save must reach the week goal by following only the labelled hints.
  pick('Advisor');pick('Restart colony');pick('Start again')
  pick('Colony');pick('Settings');pick('Change controls')
