@@ -129,6 +129,19 @@ class Probe {
   frames++
   assert.ok(camera.isPerspectiveCamera)
   assert.ok(scene.children.some(x=>x.isGroup&&x.children[0].geometry.attributes.position.count>50000))
+  if(frames===1){
+   const ground=scene.children.find(x=>x.isGroup).children[0]
+   ground.updateMatrixWorld()
+   const ray=new THREE.Raycaster()
+   function depth(x,y){
+    ray.set(new THREE.Vector3(x,360-y,120),new THREE.Vector3(0,0,-1))
+    return ray.intersectObject(ground)[0].point.z
+   }
+   assert.ok(depth(388,238)<1 && depth(239,151)<1)
+   assert.ok(depth(370,338)>29)
+   assert.ok(ground.geometry.attributes.normal.array.every(Number.isFinite))
+   assert.ok(ground.geometry.attributes.position.array.every(Number.isFinite))
+  }
   const mesh=scene.children.find(x=>x.isInstancedMesh&&x.geometry.type==="SphereGeometry")
   assert.ok(mesh.count>400&&mesh.count<=mesh.instanceMatrix.count)
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
