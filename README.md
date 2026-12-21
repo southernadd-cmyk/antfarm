@@ -1,0 +1,19 @@
+# AntFarm!
+
+A turn-based game for Switch Game Hub. Look through the glass at a colony under a garden lawn. A line of workers is hauling crumbs into a pantry that is already full. Do you spend today's pheromone points on a dry store near the surface, dig towards food, or save them for tomorrow's rain?
+
+The player sets priorities. Individual ants choose jobs and routes. The colony waits as long as the player needs. The humour comes from ants taking office politics very seriously. “The committee has agreed to stop storing lunch in the corridor.”
+
+## Proposed development sequence
+
+1. **AF00 · Scan Lab** — Try one day with sample data. Build → Food → Granary → site → Confirm. Test cancelling, undoing, hearing the report and ending the day. Count selections and advances separately. Record missed stops, waiting, fatigue and whether players can recover unaided. Test real switches before committing to the menu structure.
+2. **AF01 · Colony rules** — Implement a seeded graph of chambers and tunnels. Forecast → plan → resolve → report. Validate and log orders, refund undo, bank unused points up to a cap and save locally per profile. Resolution must give identical results with animations skipped. Explain changes in food, brood and morale in words.
+3. **AF02 · Backyard Lawn** — Try seven days with a queen, nursery, granary, fungus garden, dormitory and infirmary. Prepare for rain and a spider. Compare a short exposed food route with a longer sheltered one. Offer advisor suggestions and let the player continue after setbacks. Check whether different plans can keep the brood fed through the final storm.
+4. **AF03 · Glass farm** — Render the same graph in Three.js. Show ants carrying food, resting and moving brood. Keep the whole game operable through HTML and a text summary. Check individual [Mint insect assets](https://mint.gg/free-3d-insect-models) for provenance, mesh cost and rigging before importing. Test instanced workers on low-end devices.
+5. **AF04 · Hub integration** — Verify preference inheritance, selected voice, parking, brake, keyboard access, reduced motion, save isolation and return to Hub against the [Hub specification](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md). Test with switch players and assistive technology before listing.
+
+Research, seasonal campaigns, extra gardens and asynchronous shared colonies can follow once solo play works.
+
+## Status
+
+Pre-production. Milestones are proposals. No live Hub release or accessibility certification.
