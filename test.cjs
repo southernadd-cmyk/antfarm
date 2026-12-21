@@ -17,6 +17,7 @@ for(const manual of [false,true]){
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
+ pick("Play independently",manual)
  pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
