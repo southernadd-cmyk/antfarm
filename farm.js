@@ -1,4 +1,4 @@
-// Camera faces the glass. Coordinates are in glass-panel units, with y down.
+// The cutaway uses world coordinates with y down.
 const Farm=(()=>{
  const nodes={
   Academy:[296,389,'nursery'],Barracks:[488,46,'gate'],Watchtower:[111,43,'gate'],
@@ -203,6 +203,14 @@ const Farm=(()=>{
    }
    for(const name of rooms){
     const [x,y]=nodes[name]
+    if(name==='upper bank'||name==='lower tunnel'){
+     // A twig-lined store remains visible between harvests.
+     for(let j=-3;j<=3;j++)prop('leaf',j%2?0xb47834:0x945523,x,y+j*5,1,31,3,1.5,0,0,.03*sin(j))
+     for(const side of [-1,1]){
+      prop('round',0x633412,x+side*30,y,4,3,20,4)
+      for(let j=-1;j<=1;j++)prop('round',0xffcd76,x+side*30,y+j*12,6,4,1.6,3)
+     }
+    }
     if(['Academy','Gym','Barracks','Watchtower','Acid sprayer','Decoy'].includes(name)){
      for(let i=-2;i<=2;i++){
       const h=name==='Watchtower'?44:15+5*(i%2)
@@ -472,7 +480,11 @@ const Farm=(()=>{
    last=0;tick(performance.now())
   }
   try{render=create(window.THREE,canvas)}catch{render=null}
-  globalThis.addEventListener?.('resize',()=>{if(state)update(state)})
+  // The briefing can resize the cutaway without a window resize.
+  if(globalThis.ResizeObserver)new ResizeObserver(()=>{
+   if(still&&state&&render)update(state)
+  }).observe(canvas)
+  else globalThis.addEventListener?.('resize',()=>{if(state)update(state)})
   canvas.addEventListener('webglcontextlost',fallback)
   document.addEventListener('visibilitychange',()=>{if(state)update(state)})
   let current
