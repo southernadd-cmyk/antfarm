@@ -51,6 +51,27 @@ const assert=require('node:assert/strict')
   await click('Confirm')
   assert.match(await page.locator('#board').innerText(),/defences will stop the attack/)
   await shot('protected')
+  await page.setViewportSize({width:1756,height:763})
+  await page.evaluate(()=>{
+   const saved=JSON.parse(localStorage.getItem('antfarm.v1.1'))
+   Object.assign(saved,{day:4,orders:[],rooms:['upper bank','Sap trap','Dormitory','Infirmary'],food:8})
+   localStorage.setItem('antfarm.v1.1',JSON.stringify(saved))
+  })
+  await page.reload()
+  await click('Two switches · manual')
+  await shot('day4')
+  await page.addInitScript(()=>{
+   const context=HTMLCanvasElement.prototype.getContext
+   HTMLCanvasElement.prototype.getContext=function(type,...args){
+    return type.includes('webgl')?null:context.call(this,type,...args)
+   }
+  })
+  await page.reload()
+  await click('Two switches · manual')
+  assert.equal(await page.locator('#earth').getAttribute('data-renderer'),'software')
+  await page.screenshot({path:'software.jpg',quality:90})
+  for(const name of ['Colony','Watch colony','Queen'])await click(name)
+  await page.screenshot({path:'queen.jpg',quality:90})
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })()
