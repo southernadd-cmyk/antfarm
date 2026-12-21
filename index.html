@@ -48,8 +48,8 @@ footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=5"></script>
-<script src="colony.js?v=2"></script>
+<script src="farm.js?v=6"></script>
+<script src="colony.js?v=6"></script>
 <script>
 const $=s=>document.querySelector(s)
 let manual=false,voice=!!window.speechSynthesis,delay=1800,pos=-1,cycles=0,paused=false,timer,reading
@@ -183,12 +183,20 @@ function home(){
 }
 function watch(view='Queen'){
  farm?.camera?.(view)
- const notes={Queen:'The queen rests beside the brood.',Entrance:'Foragers pass through the gate. Watch for raiders.',Pantry:state.food+' crumbs stored across the colony.',Nest:'Inspect the tunnels and chambers. Time stands still while you watch.'}
+ const trails=Object.entries(state.trails||{}).map(([name,s])=>name+' food '+Math.round(s.food*100)+', alarm '+Math.round(s.alarm*100))
+ const notes={Trails:trails.length?trails.join('. '):'End a day to see which paths attracted workers.',Queen:'The queen rests beside the brood.',Entrance:'Foragers pass through the gate. Watch for raiders.',Pantry:state.food+' crumbs stored across the colony.',Nest:'Inspect the tunnels and chambers. Time stands still while you watch.'}
  show('Watch colony',view+'. '+notes[view],[['Back',colony],...Object.keys(notes).map(name=>[name,()=>watch(name)]),...(farm?.option()||[]).map(([name,toggle])=>[name,()=>{toggle();watch(view)}])])
 }
+function worker(index=0){
+ const a=state.ants[index],count=state.ants.length
+ const details=a.trace?a.trace.slice(2,-2).join(' → ')+'. Energy '+Math.round(100*a.energy)+'%.':'No completed shift yet.'
+ show('Worker '+(index+1)+' of '+count,a.job+(a.patch?' · '+a.patch:'')+'. '+details,[
+  ['Back',colony],['Next worker',()=>worker((index+1)%count)],['Previous worker',()=>worker((index+count-1)%count)],['Trail map',()=>watch('Trails')]
+ ],a.patch?'Trails':a.job==='Guard'?'Entrance':a.job==='Nurse'?'Queen':'Nest')
+}
 function colony(){
- const crew=['Build','Nurse','Rest','Forage','Shelter'].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
- show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',()=>watch()],...(state.report?[['Last report',report]]:[])])
+ const crew=[...new Set(state.ants.map(a=>a.job))].map(job=>job+' '+state.ants.filter(a=>a.job===job).length)
+ show('Colony',state.ants.length+' workers, '+state.brood.length+' brood. Morale '+state.morale+' out of 100. '+(state.day>1?'Last shift: '+crew.join(', ')+'. ':'')+'Built: '+(state.rooms.join(', ')||'none')+'.',[back,['Watch colony',()=>watch()],['Worker log',()=>worker()],...(state.report?[['Last report',report]]:[])])
 }
 function plan(x){commit(C.queue(state,x));home()}
 function priorities(){
@@ -207,7 +215,7 @@ function food(){
  show('Food','A granary stores four more crumbs. Two workers build it this turn.',[['Granary · 2 points',sites],['Back',build]])
 }
 function sites(){
- show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain or four in a storm.',[
+ show('Choose a site','The lower route gains up to two crumbs in dry weather but can lose two in rain or four in a storm.',[
  ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]],site)]),
  ['Back',food]])
 }
