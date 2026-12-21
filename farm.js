@@ -22,8 +22,8 @@ const Farm=(()=>{
   const id=ant.id,room=ant.route?.at(-1)||'nursery'
   const [x,y]=nodes[room]
   if(ant.job==='Rest'||ant.job==='Shelter'){
-   const a=id*2.4+.18*Math.sin(t*.55+id),r=20+id%4*7
-   return [x+r*Math.cos(a),y+.53*r*Math.sin(a),a,false]
+   const a=id*2.4+.14*Math.sin(t*.55+id),r=42+id%3*3
+   return [x+r*Math.cos(a),y+.65*r*Math.sin(a),a,false]
   }
   const path=paths[room],end=path.length-1
   const phase=(t*(3.8+id%5*.32)+id*.618*2*end)%(2*end)
@@ -86,7 +86,7 @@ const Farm=(()=>{
  function habitat(T,scene){
   let key='',land
   return state=>{
-   const signature=[state.rooms.join('/'),state.food,state.brood.length,state.day].join(':')
+   const signature=[state.rooms.join('/'),state.food,state.brood.length].join(':')
    if(signature===key)return
    key=signature
    if(land){
@@ -107,11 +107,22 @@ const Farm=(()=>{
    for(const name of rooms){
     const [x,y]=nodes[name]
     holes.push([x,y,name==='gate'?39:62,name==='gate'?32:42])
-    for(const [a,b] of paths[name])holes.push([a,b,19,19])
+    for(const [a,b] of paths[name].slice(-20))holes.push([a,b,19,19])
+   }
+   // Bin the tunnel footprints so distant soil never scans the full graph.
+   const bins=new Map()
+   for(const hole of holes){
+    const [x,y,w,h]=hole
+    for(let a=Math.floor((x-w-60)/48);a<=Math.floor((x+w+60)/48);a++)
+     for(let b=Math.floor((y-h-60)/48);b<=Math.floor((y+h+60)/48);b++){
+      const k=a*100+b
+      if(!bins.has(k))bins.set(k,[])
+      bins.get(k).push(hole)
+     }
    }
    function distance(x,y){
     let d=100
-    for(const [a,b,w,h] of holes){
+    for(const [a,b,w,h] of bins.get(Math.floor(x/48)*100+Math.floor(y/48))||[]){
      if(Math.abs(x-a)>w+60||Math.abs(y-b)>h+60)continue
      d=Math.min(d,(Math.hypot((x-a)/w,(y-b)/h)-1)*h)
     }
@@ -223,12 +234,38 @@ const Farm=(()=>{
   parts.castShadow=parts.receiveShadow=true
   scene.add(parts)
   let view='Queen',last=-1,focus=null
-  const views={Queen:[293,277,138],Entrance:[310,60,167],Pantry:[282,162,168],Nest:[310,177,605]}
+  const views={Queen:[293,277,163],Entrance:[310,60,167],Pantry:[282,162,168],Nest:[310,177,660]}
+  // A survey ring previews the selected chamber without changing the save.
+  const marker=new T.Mesh(new T.TorusGeometry(1,.018,6,72),new T.MeshBasicMaterial({color:0xffdc6d}))
+  marker.scale.set(57,39,1)
+  marker.visible=false
+  scene.add(marker)
+  const rain=new T.InstancedMesh(new T.CylinderGeometry(.24,.24,10,4),new T.MeshBasicMaterial({color:0xc9ebff,transparent:true,opacity:.42}),550)
+  rain.frustumCulled=false
+  scene.add(rain)
+  const drop=new T.Object3D()
+  drop.rotation.x=1.45
+  drop.rotation.z=.14
+  function weather(state,t){
+   rain.visible=state.day===7||state.day===1||(state.day>7&&state.seed%3===0)
+   if(!rain.visible)return
+   rain.count=state.day===7?550:170
+   for(let i=0;i<rain.count;i++){
+    const z=165-(i*93.61+t*205)%165
+    drop.position.set((i*263.54)%680-30+z*.14,(i*73.7)%400-30,z)
+    drop.updateMatrix()
+    rain.setMatrixAt(i,drop.matrix)
+   }
+   rain.instanceMatrix.needsUpdate=true
+  }
   function frame(t){
    const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
    const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
-   const target=views[view]||views.Nest
+   const site=nodes[view]
+   marker.visible=!!site
+   if(site)marker.position.set(site[0],360-site[1],32)
+   const target=site?[site[0],site[1]+18,225]:views[view]||views.Nest
    const blend=last<0||t<=last?1:1-Math.exp(-6*(t-last))
    last=t
    focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
@@ -283,11 +320,16 @@ const Farm=(()=>{
    if(cargo)part(9,0,4,2.6,2,2,0,0xffc52c)
   }
   function render(state,t){
-   build(state);frame(t)
+   build(state);frame(t);weather(state,t)
    parts.count=0
    insect(293,273,-.24,2.35,.2*Math.sin(t),false,'queen')
    for(const ant of state.ants){
     const [x,y,a,food]=position(ant,t)
+    if(state.day===1&&ant.id<9){
+     const [u,v,angle]=position({id:ant.id,job:'Patrol',route:['gate','pantry']},t)
+     insect(u,v,angle,1,t*9+ant.id,false,'worker')
+     continue
+    }
     insect(x,y,a,1,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,'worker')
    }
    if(state.day===3||state.day===5)insect(310+20*Math.sin(t),55,Math.PI/2,2,t*6,false,state.day===3?'spider':'beetle')
@@ -331,6 +373,7 @@ const Farm=(()=>{
    last=0;tick(performance.now())
   }
   try{render=create(window.THREE,canvas)}catch{render=null}
+  globalThis.addEventListener?.('resize',()=>{if(state)update(state)})
   canvas.addEventListener('webglcontextlost',fallback)
   document.addEventListener('visibilitychange',()=>{if(state)update(state)})
   function camera(name){
