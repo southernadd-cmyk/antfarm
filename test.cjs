@@ -16,7 +16,7 @@ for(const manual of [false,true]){
   key('Enter')
  }
  pick(manual?'Two switches · manual':'One switch · automatic',false)
- pick("Colony");pick("Watch colony");pick("Back");pick("Back")
+ pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
  assert.match(nodes['#budget'].textContent,/2 points/)
  pick('Orders');pick('Undo last')
@@ -111,7 +111,7 @@ class Probe {
   frames++
   assert.ok(camera.isPerspectiveCamera)
   assert.ok(scene.children.some(x=>x.isGroup&&x.children[0].geometry.attributes.position.count>50000))
-  const mesh=scene.children.find(x=>x.isInstancedMesh)
+  const mesh=scene.children.find(x=>x.isInstancedMesh&&x.geometry.type==="SphereGeometry")
   assert.ok(mesh.count>400&&mesh.count<=mesh.instanceMatrix.count)
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
  }
