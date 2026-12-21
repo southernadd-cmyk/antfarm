@@ -11,6 +11,7 @@ for(const manual of [false,true]){
  const key=k=>keydown({key:k,timeStamp:time+=250,preventDefault(){}})
  new Function('Colony','document','window','setTimeout','clearTimeout',script)(require('./colony.js'),document,{},f=>{tick=f},()=>{tick=null})
  function pick(name,step=manual){
+  assert.ok(nodes.nav.children.length<=7)
   for(let i=0;i<10&&nodes['#status'].textContent!==name;i++)step?key(' '):tick()
   assert.equal(nodes['#status'].textContent,name)
   key('Enter')
@@ -33,10 +34,10 @@ for(const manual of [false,true]){
  assert.equal(nodes['#heading'].textContent,'Goal missed')
  pick('Keep playing')
  assert.match(nodes['#heading'].textContent,/Day 8/)
- pick('Advisor');pick('Restart week');pick('Cancel')
+ pick('Advisor');pick('Restart colony');pick('Cancel')
  assert.match(nodes['#heading'].textContent,/Day 8/)
- pick('Advisor');pick('Restart week');pick('Start again')
- assert.match(nodes['#heading'].textContent,/Day 1 of 7/)
+ pick('Advisor');pick('Restart colony');pick('Start again')
+ assert.match(nodes['#heading'].textContent,/Day 1 · Spring/)
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm','End day','End day','Continue','Build','Sap trap · 3 points','Confirm'])pick(name)
  for(let day=2;day<=7;day++){
   pick('End day');pick('End day')
@@ -44,6 +45,10 @@ for(const manual of [false,true]){
  }
  assert.equal(nodes['#heading'].textContent,'Lawn secured')
  pick('Day report');assert.match(nodes['#note'].textContent,/Storm/)
+ for(const name of ['Continue','Build','Military buildings','Academy','Confirm','End day','End day','Grant leave','Cancel','Keep working','Confirm','Continue',
+  'Train & defend','Train Soldier','Confirm','Orders','Undo last','Train & defend','Train Soldier','Confirm','End day','End day','Continue',
+  'Expeditions','Picnic Blanket','Confirm','End day','End day','Continue','Build','Dig east gallery','Confirm','End day','End day','Continue'])pick(name)
+ assert.match(nodes['#heading'].textContent,/Day 12/)
  console.log(manual?'Manual passed':'Automatic passed')
 }
 
@@ -71,7 +76,7 @@ for(let seed=0;seed<60;seed++){
   assert.ok(next.points>=4&&next.points<=8)
   assert.ok(next.morale>=0&&next.morale<=100)
   assert.equal(next.log.length,next.day-1)
-  s=next
+  s=next.pending?C.respond(next,C.responses(next)[0][0]):next
  }
  assert.ok(s.ants.length>12&&s.ants.length<=24)
 }
@@ -122,7 +127,7 @@ for(const day of [3,5,7])draw({...full,day},5)
 for(const room of [...full.rooms,'nursery','pantry']){
  for(let t=0;t<90;t+=.25){
   const [x,y,a]=Farm.position({id:2,job:'Build',route:['gate',room]},t)
-  assert.ok(x>0&&x<620&&y>0&&y<360&&Number.isFinite(a))
+  assert.ok(x>-270&&x<890&&y>-265&&y<625&&Number.isFinite(a))
  }
 }
 const noop=()=>{}
@@ -161,6 +166,7 @@ for(const list of [[],['upper bank','Infirmary','Fungus garden'],['Sap trap','Do
  let s=C.fresh()
  for(let i=0;i<14;i++){
   s=C.resolve(list[i]?C.queue(s,list[i]):s)
+  if(s.pending)s=C.respond(s,C.responses(s)[0][0])
   for(const a of s.ants){
    if(!a.trace)continue
    assert.equal(a.trace.at(-1),'Done')
@@ -171,5 +177,42 @@ for(const list of [[],['upper bank','Infirmary','Fungus garden'],['Sap trap','Do
   }
  }
 }
+
+
+const plans=[
+ ['Academy'],['Train Soldier','upper bank'],['Dig east gallery'],['Gym','Fungus garden'],
+ ['Promote Major'],['Barracks','Vegetable Patch'],['Dormitory'],['Train Scout'],
+ ['Picnic Blanket','Drain'],['Compost Heap','Infirmary'],['Desert Edge'],['Scent Lab'],
+ ['Rainforest Floor'],['Crop rotation'],['Reinforced gates'],['Quarantine'],['Insulated stores'],
+ ['Dig west gallery'],['Mess Hall'],['Grooming Spa'],['Watchtower'],['Decoy'],['Acid sprayer']
+]
+let colony=C.fresh()
+for(let i=0;i<40;i++){
+ if(i>=35&&colony.water<8)colony=C.queue(colony,'Collect dew')
+ for(const k of plans[i]||[]){
+  assert.equal(C.locked(colony,k),'',k+' day '+colony.day+' '+C.locked(colony,k))
+  colony=C.queue(colony,k)
+ }
+ colony=C.resolve(colony)
+ if(colony.pending){
+  assert.throws(()=>C.resolve(colony))
+  colony=C.respond(JSON.parse(JSON.stringify(colony)),C.responses(colony)[0][0])
+ }
+ for(const a of colony.ants)for(const step of a.trace||[])covered.add(step)
+}
+assert.ok(colony.campaign.won)
+
 assert.deepEqual(Object.keys(C.graph).filter(x=>!covered.has(x)),[])
-console.log('All '+covered.size+' actions reached. Trail recruitment, alarm avoidance and recovery passed.')
+console.log('All '+covered.size+' actions reached. Royal charter achieved.')
+const academy=C.resolve(C.queue(C.fresh(),'Academy'))
+const trained=C.resolve(C.queue(academy,'Train Soldier'))
+assert.equal(C.homeStrength(trained),1)
+assert.equal(C.resolve(trained).repulsed,1)
+const escorted=C.queue(trained,'Picnic Blanket')
+assert.equal(C.homeStrength(escorted),0)
+assert.throws(()=>C.queue(escorted,'Rally patrol'))
+assert.equal(C.resolve(escorted).repulsed||0,0)
+assert.deepEqual(C.undo(escorted),trained)
+const scouted=C.resolve(C.queue(academy,'Train Scout'))
+assert.throws(()=>C.queue(scouted,'Train Scout'))
+assert.ok(C.choices(scouted).includes('Train Soldier'))

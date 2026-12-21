@@ -1,6 +1,13 @@
 // Camera faces the glass. Coordinates are in glass-panel units, with y down.
 const Farm=(()=>{
  const nodes={
+  Academy:[296,389,'nursery'],Barracks:[440,15,'gate'],Watchtower:[126,-36,'gate'],
+  'Dig west gallery':[-33,204,'pantry'],'Dig east gallery':[660,203,'pantry'],
+  'Aphid Ranch':[-37,63,'Dig west gallery'],'Mess Hall':[-161,102,'Dig west gallery'],
+  'Pheromone Club':[-161,249,'Dig west gallery'],'Grooming Spa':[54,387,'Dig west gallery'],
+  Midden:[-111,394,'Dig west gallery'],Gym:[663,355,'Dig east gallery'],
+  'Scent Lab':[777,320,'Dig east gallery'],'Acid sprayer':[782,160,'Dig east gallery'],
+  Drain:[665,62,'Dig east gallery'],Decoy:[772,5,'Dig east gallery'],
   gate:[310,63],meadow:[217,-20,'gate'],clover:[318,-50,'gate'],log:[421,-20,'gate'],pantry:[282,162,'gate'],nursery:[293,280,'pantry'],
   'upper bank':[99,126,'pantry'],'lower tunnel':[524,183,'gate'],
   'Fungus garden':[441,119,'pantry'],Dormitory:[95,256,'nursery'],
@@ -28,7 +35,7 @@ const Farm=(()=>{
  function position(ant,t){
   const id=ant.id,room=ant.route?.at(-1)||'nursery'
   const [x,y]=nodes[room]
-  if(room==='gate')return [x+12*Math.sin(t),y+7*Math.cos(t),t,false]
+  if(room==='gate')return [x+24*Math.sin(t+id*2.4),y+15*Math.cos(t+id*2.4),t+id*2.4,false]
   if(ant.job==='Rest'||ant.job==='Shelter'){
    const a=id*2.4+.14*Math.sin(t*.55+id),r=42+id%3*3
    return [x+r*Math.cos(a),y+.65*r*Math.sin(a),a,false]
@@ -57,6 +64,10 @@ const Farm=(()=>{
    oval(x,22,6,6,'#e89517')
   }
   const rooms=['gate','pantry','nursery',...s.rooms]
+  if(s.rooms.some(k=>nodes[k][0]<50||nodes[k][0]>570||nodes[k][1]>320||nodes[k][1]<25)){
+   ctx.fillStyle='#603223';ctx.fillRect(0,0,620,360)
+   ctx.setTransform(1.13,0,0,1.13,270,130)
+  }
   ctx.lineJoin=ctx.lineCap='round'
   for(const [w,color] of [[36,'#452018'],[30,'#bf7541'],[24,'#f2bb75']]){
    for(const name of rooms){
@@ -188,6 +199,22 @@ const Farm=(()=>{
    }
    for(const name of rooms){
     const [x,y]=nodes[name]
+    if(['Academy','Gym','Barracks','Watchtower','Acid sprayer','Decoy'].includes(name)){
+     for(let i=-2;i<=2;i++){
+      const h=name==='Watchtower'?44:15+5*(i%2)
+      prop('round',0x803d1b,x+i*15,y-15,h/2,6,6,h)
+      prop('stone',0xebb05e,x+i*15,y-15,h,6,6,5)
+     }
+     prop('round',0x553111,x,y,19,1,1,22)
+     prop('leaf',name==='Barracks'?0xe74119:0xfaba19,x+11,y,34,14,1,7)
+    }
+    if(['Aphid Ranch','Mess Hall','Pheromone Club','Grooming Spa','Midden','Scent Lab','Drain'].includes(name)){
+     const tint={'Aphid Ranch':0x91d432,'Mess Hall':0xda8e25,'Pheromone Club':0xeb4dc2,'Grooming Spa':0x62d6d4,Midden:0x5b3929,'Scent Lab':0x9883ed,Drain:0x4283cb}[name]
+     for(let i=0;i<8;i++){
+      const a=i*Math.PI/4
+      prop('round',tint,x+27*cos(a),y+16*sin(a),5,7,6,5+i%3*4)
+     }
+    }
     if(name==='Fungus garden'||name==='Infirmary'){
      for(let i=0;i<12;i++){
       const u=x+R()*65-32,v=y+R()*30-15,h=5+R()*10
@@ -268,7 +295,8 @@ const Farm=(()=>{
    }
    rain.instanceMatrix.needsUpdate=true
   }
-  function frame(t){
+  function frame(t,state){
+   views.Nest=state.rooms.some(x=>x.startsWith("Dig "))?[310,170,1070]:[310,180,state.rooms.includes("Academy")?810:660]
    const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
    const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
@@ -327,6 +355,12 @@ const Farm=(()=>{
    part(-2.2,0,3,1.3,1.2,1.25,0,0x64270f)
    part(.4,0,3,beetle?7:2.8,beetle?5:2,beetle?5:2,0,beetle?0x117768:0x893013)
    part(5,0,3.4,2.7,2.55,2.35,0,spider?dark:0x60200c)
+   if(kind==='Soldier'||kind==='Major'){
+    part(5,0,4,3.8,3.5,3,0,0x962508)
+    for(const side of [-1,1])part(9,side*2,3,3,1,.85,-side*.3,0xffdb8d)
+    if(kind==='Major')part(4,0,7,4,1.4,2,0,0xffad25)
+   }
+   if(kind==='Scout')part(6,0,5,1,3.5,1,0,0x8deeff)
    if(cargo)part(9,0,4,2.6,2,2,0,0xffc52c)
   }
   const scent=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({transparent:true,opacity:.8}),72)
@@ -351,7 +385,7 @@ const Farm=(()=>{
    if(scent.instanceColor)scent.instanceColor.needsUpdate=true
   }
   function render(state,t){
-   build(state);frame(t);weather(state,t);signals(state,t)
+   build(state);frame(t,state);weather(state,t);signals(state,t)
    parts.count=0
    insect(293,273,-.24,2.35,.2*Math.sin(t),false,'queen')
    for(const ant of state.ants){
@@ -361,9 +395,10 @@ const Farm=(()=>{
      insect(u,v,angle,1,t*9+ant.id,false,'worker')
      continue
     }
-    insect(x,y,a,1,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,'worker')
+    insect(x,y,a,ant.caste==='Major'?1.65:ant.caste==='Soldier'?1.3:1,ant.job==='Rest'||ant.job==='Shelter'?Math.sin(t+ant.id):t*9+ant.id,food,ant.caste||'worker')
    }
-   if(state.day===3||state.day===5)insect(310+20*Math.sin(t),55,Math.PI/2,2,t*6,false,state.day===3?'spider':'beetle')
+   const threat=state.day<=7?(state.day===3?'spider':state.day===5?'beetle':''):({6:'beetle',9:'spider'})[(state.day-8)%10]
+   if(threat)insect(310+20*Math.sin(t),55,Math.PI/2,2,t*6,false,threat)
    parts.instanceMatrix.needsUpdate=true
    parts.instanceColor.needsUpdate=true
    renderer.render(scene,camera)
