@@ -253,6 +253,8 @@ const Farm=(()=>{
    for(let i=0;i<rain.count;i++){
     const z=165-(i*93.61+t*205)%165
     drop.position.set((i*263.54)%680-30+z*.14,(i*73.7)%400-30,z)
+    const fade=Math.min(1,Math.max(.0001,(drop.position.distanceTo(camera.position)-65)/55))
+    drop.scale.setScalar(fade)
     drop.updateMatrix()
     rain.setMatrixAt(i,drop.matrix)
    }
