@@ -6,7 +6,7 @@ The player sets priorities. Individual ants choose jobs and routes. The colony w
 
 ## Play Backyard Lawn
 
-Open index.html with colony.js beside it. Enter selects. Choose automatic scanning or manual stepping with Space. In automatic mode Space pauses and resumes. Pick one of four local slots on the opening screen. The game saves orders and completed days when browser storage is available.
+Keep index.html, colony.js, farm.js and the vendor directory together. Open index.html. Enter selects. Choose automatic scanning or manual stepping with Space. In automatic mode Space pauses and resumes. Pick one of four local slots on the opening screen. The game saves orders and completed days when browser storage is available.
 
 Finish the seventh day with everyone fed that night, at least four crumbs in reserve and morale of 70 or more. Check Advisor for forecasts, tips and a confirmed restart. Each project uses two workers for one day and takes effect that same day. Review Orders to refund the last decision before ending the day.
 
@@ -16,6 +16,14 @@ Finish the seventh day with everyone fed that night, at least four crumbs in res
 - Continue in free play after either result. The week result stays available under Advisor. Existing saves beyond day seven without a result stay in free play.
 
 Run `node test.cjs` for simulated switch journeys and seeded simulation checks.
+
+## Watch colony
+
+Choose Colony → Watch colony for a closer look on larger displays. The illustration shows the last shift. Foragers carry gold crumbs inwards and workers shelter during the storm. Buildings appear after the turn resolves. Watching never changes jobs, food or time.
+
+The cutaway combines Canvas 2D soil, chambers and tunnels with original procedural Three.js insects. No downloaded insect assets are included. Three.js r160 is bundled locally under the MIT licence in vendor/THREE-LICENSE.txt. The classic build allows offline use without a module server.
+
+Reduced motion starts the view still. Toggle motion in Settings or Watch colony. Without WebGL the farm uses a static 2D drawing refreshed on game changes. Menus and reports work independently.
 
 ## Development sequence
 
@@ -29,4 +37,4 @@ Research, seasonal campaigns, extra gardens and asynchronous shared colonies can
 
 ## Status
 
-Playable AF02 prototype with static illustration. Physical switch testing and Hub integration remain open. No live Hub release or accessibility certification.
+Playable AF03 prototype with animated insects. Physical switch testing and Hub integration remain open. No live Hub release or accessibility certification.
