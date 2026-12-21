@@ -102,7 +102,7 @@ function show(title,info,choices,view){
  }
  pos=-1;cycles=0;paused=false
  const welcome=['Your first colony','Welcome back'].includes(title)
- $('#context').textContent=welcome?'Backyard Lawn  /  Day '+state.day:state.guided&&state.day<=7?'Field guide  /  Day '+state.day+' of 7':'Backyard Lawn  /  '+C.season(state)
+ $('#context').textContent=welcome?'Backyard Lawn  /  Day '+state.day:state.guided&&state.day<=7?'Field guide  /  Day '+state.day+' of 7':title.startsWith('Day ')?'Backyard Lawn':'Backyard Lawn  /  '+C.season(state)
  $('#menuTitle').textContent=welcome?'Choose controls':title.startsWith('Day ')?'Plan your day':title.startsWith('Night ')?'Night report':'Your choices'
  $('#heading').textContent=title
  $('#note').textContent=info
@@ -178,7 +178,7 @@ function start(){
 function guidance(){
  const s=state,d=s.day,has=k=>s.rooms.includes(k)
  if(!s.guided||s.pending||d>7)return null
- if(s.orders.length)return ['End day','Planned: '+s.orders.join(', ')+'. End the day to put the ants to work. To change a decision, choose Orders, then Undo last.']
+ if(s.orders.length)return [needsTrap()?'Build':'End day',workPlan()]
  if(d<=3&&!has('Sap trap')&&d>1)return ['Build','A spider threatens the gate on day 3. Choose Build, then Sap trap. Your ants will set it before the attack.']
  if(!C.sites.some(has)&&C.available(s)>=2)return ['Build','The pantry holds eight crumbs. Choose Build, then Food and Granary. The upper bank stays dry when it rains.']
  if(d===3)return ['End day','The trap is ready. End the day and read the night report to see how the colony handles the spider.']
@@ -189,7 +189,7 @@ function guidance(){
 function tipFor(title){
  const g=guidance()
  if(!g)return ''
- const project=state.day>1&&state.day<=3&&!state.rooms.includes('Sap trap')?'Sap trap · 3 points':'Food'
+ const project=needsTrap()||state.day>1&&state.day<=3&&!state.rooms.includes('Sap trap')&&!state.orders.includes('Sap trap')?'Sap trap · 3 points':'Food'
  const crop=C.sites.some(x=>state.rooms.includes(x))?'Fungus garden':'Granary · 2 points'
  if(title.startsWith('Day '))return g[0]
  if(title.startsWith('Night '))return 'Continue'
@@ -233,10 +233,81 @@ function advisor(){
  })
  show('Advisor',state.sick?'Mites reduce production. An Infirmary cures one case each night. A Midden prevents new cases.':state.day>7?C.objective+' '+briefing():goal+' '+tip,[back,...advice,['Royal charter',campaign],['Settings',()=>settings(home)],['Restart colony',restart]])
 }
-function briefing(){
- const d=state.day,scouted=state.rooms.includes('Watchtower')||C.enlisted(state).some(a=>a.caste==='Scout')
- const forecast=Array.from({length:scouted?3:2},(_,i)=>C.threat(d+i)?(i?'Day '+(d+i):'Today')+' · '+C.threat(d+i):'').filter(Boolean)
- return forecast.join('. ')||'No threats sighted.'
+function orderText(k){
+ if(C.sites.includes(k))return 'build a granary in the '+k
+ if(k in C.places)return 'visit the '+k
+ if(k in C.studies)return 'research '+k
+ if(k in C.lessons)return ({'Train Soldier':'train a soldier','Train Scout':'train a scout','Promote Major':'promote a soldier to major'})[k]
+ if(k.startsWith('Dig '))return 'dig the '+k.slice(4)
+ return ({'Gather food':'focus on gathering food','Tend brood':'care for the young',Balanced:'share work evenly',
+  'Collect dew':'collect dew','Rally patrol':'rally the patrol',Infirmary:'build an infirmary',
+  'Sap trap':'set a sap trap',Academy:'build an academy','Acid sprayer':'install an acid sprayer',
+  'Barracks':'build barracks'})[k]||'build a '+k.toLowerCase()
+}
+function workPlan(){
+ const list=state.orders.map(orderText)
+ if(!list.length)return 'You haven’t given any new orders.'
+ const last=list.pop()
+ return 'Your ants will '+(list.length?list.join(', ')+' and ':'')+last+'.'
+}
+const warnings={
+ Spider:'A spider will attack the nest',Beetle:'A beetle will try to steal food',
+ Storm:'A storm will keep foragers inside',Wasps:'Wasps will attack the nursery',
+ Raiders:'Raiders will try to steal supplies',Hosepipe:'The gardener will water the lawn',
+ Heatwave:'A heatwave will use up four water'
+}
+function briefing(future=true){
+ const s=state,d=s.day,threat=C.threat(d)
+ const has=k=>s.rooms.includes(k)||s.orders.includes(k)
+ const scouted=s.rooms.includes('Watchtower')||C.enlisted(s).some(a=>a.caste==='Scout')
+ const lines=[]
+ if(threat){
+  const safe=C.previewDefence(s).safe
+  if(safe)lines.push(warnings[threat]+' today. Your defences will stop the attack.')
+  else lines.push(({
+   Spider:has('Infirmary')?'A spider will attack today. The infirmary can treat bites and protect morale, but your ants will gather less food.':'A spider will attack today. Bites could cost 18 morale and disrupt food gathering.',
+   Beetle:'A beetle could steal up to six crumbs from the pantry today.',
+   Storm:'A storm will keep foragers inside today.'+(has('lower tunnel')&&!has('Drain')?' Flooding could spoil four crumbs.':''),
+   Wasps:'Wasps threaten the nursery today. You could lose a young ant and five morale.',
+   Raiders:'Raiders could steal four materials and cost six morale today.',
+   Hosepipe:has('Drain')?'The drain will protect your food when the lawn is watered today.':'The gardener will water the lawn today. Without a drain, you could lose four crumbs.',
+   Heatwave:'Today’s heatwave will use up four water.'
+  })[threat])
+ }
+ if(future)for(let i=1;i<=(scouted?2:1);i++){
+  const next=C.threat(d+i)
+  if(next)lines.push(warnings[next]+(i===1?' tomorrow.':' on day '+(d+i)+'.'))
+ }
+ return lines.join(' ')
+}
+function needsTrap(){
+ const hazard=C.threat(state.day)
+ return (hazard==='Spider'||hazard==='Beetle'&&state.day===5)&&!C.locked(state,'Sap trap')&&!C.previewDefence(state).safe
+}
+function dailyBrief(){
+ const s=state,g=guidance(),hazard=C.threat(s.day)
+ const risk=briefing(!s.orders.length&&!hazard)
+ const trap=needsTrap()
+ if(s.orders.length){
+  if(hazard==='Spider'&&s.orders.length===1&&s.orders[0]==='Infirmary'&&!C.previewDefence(s).safe){
+   return 'A spider will attack today. You’ve ordered an infirmary to treat bites and protect morale. The spider can still disrupt food gathering. '+(trap?'Choose Build, then Sap trap to stop it, or End day to start work.':'Choose End day to start work or Orders to change your plan.')
+  }
+  const choice=trap?'Choose Build, then Sap trap to stop the attack, or End day to carry out your orders.':
+   'Choose End day to carry out your orders. To change your plan, choose Orders, then Undo last.'
+  return [risk,workPlan(),choice].filter(Boolean).join(' ')
+ }
+ if(trap)return risk+' Choose Build, then Sap trap to stop the attack.'
+ if(g)return (hazard&&s.day!==7?risk+' ':'')+g[1]
+ if(s.sick)return risk+' Mites are costing food and morale. Choose Advisor for help.'
+ if(!s.water&&s.day>7)return risk+' Choose Orders, then Collect dew to refill your water supply.'
+ if(s.day===1)return 'Your pantry is full. Choose Build, then Food and Granary to store more crumbs. Aim to feed everyone through the storm on day 7.'
+ if(s.day===2&&s.rooms.includes('Academy'))return risk+' Choose Train & defend, then Train Soldier. Your recruit can guard the nest tomorrow.'
+ if(s.day===2||s.day===4){
+  if(!C.locked(s,'Sap trap'))return risk+' Choose Build, then Sap trap to protect the nest.'
+ }
+ if(s.day===6&&!C.locked(s,'Fungus garden'))return risk+' Choose Build, then Food and Fungus garden to grow food underground.'
+ const aim=s.day===7?goal:s.day>40?'You can keep expanding the colony.':s.day>7&&!risk?'For the day 40 inspection, visit five sites and reach a rating of 60. You’ve visited '+(s.visits||[]).length+' and your rating is '+(s.rating||0)+'.':''
+ return [risk,aim,'Choose Advisor for ideas or End day to let your ants get to work.'].filter(Boolean).join(' ')
 }
 function dusk(){
  const [title,story]=C.events[state.pending]
@@ -249,16 +320,12 @@ function dusk(){
 function home(){
  if(state.pending)return dusk()
  const d=state.day
- const current=state.orders.length?'Planned: '+state.orders.join(', ')+'.':
-  state.sick?'Mites are costing '+state.sick+' food and morale each day. See Advisor.':!state.water&&state.day>7?'Dry taps cost ten morale and three food. Choose Orders then Collect dew.':d===1?'Build an Academy to train defenders or a Granary to stockpile food.':
-  d===2&&state.rooms.includes('Academy')?'Train a Soldier today to meet the spider.':
-  d<=7?goal:d<=40?'Sites '+(state.visits||[]).length+'/5. Rating '+(state.rating||0)+'/60. Need 70 morale, 4 food and 4 water.':'Free play. The queen has declined retirement.'
- show('Day '+d+' · '+C.season(state),guidance()?.[1]||briefing()+' '+current,[
+ show('Day '+d+' · '+C.season(state),dailyBrief(),[
  ['Advisor',advisor],['Colony',colony],['Build',build],['Train & defend',army],
  ['Orders',orders],['Expeditions',trips],['End day',endDay]])
 }
 function endDay(){
- show('End day?',briefing()+' Home strength before bonuses: '+C.homeStrength(state)+'. '+(state.orders.join(', ')||'No new orders.')+' Bank up to eight points for tomorrow.',[['Cancel',home],['End day',()=>{
+ show('End day?',briefing(false)+' '+workPlan()+' Choose End day to put the ants to work or Cancel to keep planning.',[['Cancel',home],['End day',()=>{
   const next=C.resolve(state)
   commit(next)
   if(state.pending)dusk()
@@ -341,7 +408,7 @@ function priorities(){
  show('Worker priorities','Changing costs one point. Balanced gives more rest. Tend brood raises workers faster. Gather food sends more foragers.',[back,...C.jobs.filter(x=>C.choices(state).includes(x)).map(x=>[x,()=>plan(x)]),['View orders',orders]])
 }
 function orders(){
- show('Orders',state.orders.length?state.orders.join(', ')+'. Undo refunds the most recent order.':'No orders yet.',[back,option('Collect dew',orders),['Priorities',priorities],['Research',research],['Settings',()=>settings(home)],...(state.orders.length?[['Undo last',()=>{commit(C.undo(state));home()}]]:[])])
+ show('Orders',state.orders.length?workPlan()+' Choose Undo last to cancel your latest order and get the points back.':'No orders yet.',[back,option('Collect dew',orders),['Priorities',priorities],['Research',research],['Settings',()=>settings(home)],...(state.orders.length?[['Undo last',()=>{commit(C.undo(state));home()}]]:[])])
 }
 function sites(){
  show('Choose a site','The lower route gains up to two crumbs in dry weather but can lose two in rain or four in a storm.',[
