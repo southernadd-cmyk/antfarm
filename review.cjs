@@ -8,6 +8,7 @@ const assert=require('node:assert/strict')
   page.on('console',m=>console.log(m.text().slice(0,200)))
   await page.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   async function shot(name){
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
    await page.screenshot({path:name+'.jpg',quality:81})
    assert.equal(await page.locator('#insects').isVisible(),true)
   }
