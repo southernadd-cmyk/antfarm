@@ -429,6 +429,13 @@ const Colony=(()=>{
    'Morale '+s.morale+' → '+n.morale+'.'].filter(Boolean).join(' ')
   return n
  }
- return {homeStrength,events,responses,respond,rooms,wings,moves,places,lessons,studies,season,threat,objective,locked,materials,enlisted,strength,graph,facilities,forecast,cost,fresh,rain,capacity,available,priority,choices,queue,undo,resolve,sites,jobs}
+ // Forecast using the same build, escort, training and defence rules as resolution.
+ function previewDefence(s){
+  const copy=JSON.parse(JSON.stringify(s))
+  copy.rooms.push(...s.orders.filter(k=>structures.includes(k)))
+  const {safe}=prepare(s,copy)
+  return {safe:!!safe,defence:copy.defence}
+ }
+ return {previewDefence,homeStrength,events,responses,respond,rooms,wings,moves,places,lessons,studies,season,threat,objective,locked,materials,enlisted,strength,graph,facilities,forecast,cost,fresh,rain,capacity,available,priority,choices,queue,undo,resolve,sites,jobs}
 })()
 if(typeof module!=='undefined')module.exports=Colony
