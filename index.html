@@ -29,7 +29,7 @@ footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
  nav{grid-template-columns:1fr 1fr;gap:6px}
  button{padding:.32em;min-height:6vh}
  h1{font-size:1.55em}
- header{font-size:.68em;top:2vh}
+ header{font-size:.64em;top:2vh}
  footer{font-size:.72em;gap:1em}
 }
 @media(max-height:540px) and (orientation:landscape){
@@ -42,13 +42,13 @@ footer{bottom:2.4vh;font-size:.86em;color:#e9e4ce}
 }
 </style>
 <div class="glass" aria-hidden="true"><canvas id="earth" width="1240" height="720"></canvas><canvas id="insects" width="1240" height="720"></canvas></div>
-<header><strong>AntFarm!</strong>Backyard Lawn · Colony</header>
+<header><strong>AntFarm!</strong>Backyard Lawn</header>
 <main><article>
 <h1 id="heading" tabindex="-1"></h1><p id="note"></p><b id="budget"></b>
 </article><nav aria-label="Choices"></nav></main>
 <footer><span id="status"></span><span id="hint"></span></footer>
 <script src="vendor/three.min.js"></script>
-<script src="farm.js?v=4"></script>
+<script src="farm.js?v=5"></script>
 <script src="colony.js?v=2"></script>
 <script>
 const $=s=>document.querySelector(s)
@@ -86,8 +86,13 @@ function advance(){
  }
  paint()
 }
-function show(title,info,choices){
- if(title!=='Watch colony')farm?.camera?.(title==='Choose your controls'?'Queen':title==='Food'?'Pantry':title==='Build'||title==='Choose a site'||state.rooms.length?'Nest':state.day===3||state.day===5?'Entrance':'Queen')
+function show(title,info,choices,view){
+ if(title!=='Watch colony'){
+  const threat=state.day===3||state.day===5
+  const camera=title==='Choose your controls'?'Queen':title==='Food'?'Pantry':
+   title==='Build'||title==='Choose a site'?'Nest':threat?'Entrance':state.rooms.length?'Nest':'Queen'
+  farm?.camera?.(view||camera)
+ }
  pos=-1;cycles=0;paused=false
  $('#heading').textContent=title
  $('#note').textContent=info
@@ -195,7 +200,7 @@ function orders(){
 function build(){
  const can=C.sites.some(x=>C.choices(state).includes(x))
  const extra=Object.entries(C.facilities).filter(([x])=>C.choices(state).includes(x)).map(([x,info])=>
-  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]])])
+  [x+' · 3 points',()=>show(x,info+' Costs three points and two workers for this turn.',[['Cancel',build],['Confirm',()=>plan(x)]],x)])
  show('Build',can||extra.length?'Each project takes two workers this turn.':'No projects available. Check orders or bank points for tomorrow.',[...(can?[['Food',food]]:[]),...extra,back])
 }
 function food(){
@@ -203,7 +208,7 @@ function food(){
 }
 function sites(){
  show('Choose a site','The lower route gains two crumbs in dry weather but can lose two in rain or four in a storm.',[
- ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]])]),
+ ...C.sites.filter(x=>C.choices(state).includes(x)).map(site=>[site==='upper bank'?'Upper bank · dry':'Lower tunnel · flood risk',()=>show('Build here?','Spend two points on a granary at the '+site+'?',[['Cancel',sites],['Confirm',()=>plan(site)]],site)]),
  ['Back',food]])
 }
 function report(){
