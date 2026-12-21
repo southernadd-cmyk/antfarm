@@ -5,7 +5,7 @@ const Colony=(()=>{
   'Fungus garden':'Grow two extra crumbs every day, even in a storm.',
   'Dormitory':'Rested workers add three morale each day.',
   'Infirmary':'Treat spider bites and prevent the morale loss.',
-  'Sap trap':'Keep spiders and beetles outside the gate.'
+  'Sap trap':'Repel spiders and the tutorial beetle. Later beetles need acid or three defence.'
  }
  const rooms={
   Academy:'Turn one worker per day into a Soldier or Scout. They leave the civilian workforce.',
@@ -51,6 +51,7 @@ const Colony=(()=>{
   if(s.orders.includes(k)||has(k)||s.research?.includes(k))return 'Already commissioned.'
   const wing=Object.keys(wings).find(w=>wings[w].includes(k))
   if(wing&&!has(wing))return 'First select '+wing+' under Build.'
+  if(k==='Train Scout'&&troops.some(a=>a.caste==='Scout'))return 'Your Scout already covers the whole territory.'
   if(k in lessons){
    if(!has(lessons[k]))return 'Build the '+lessons[k]+' first.'
    if(s.orders.some(x=>x in lessons))return 'One lesson per shift.'
@@ -66,9 +67,21 @@ const Colony=(()=>{
    if(troops.reduce((v,a)=>v+strength(a),0)<places[k][0])return 'Requires escort strength '+places[k][0]+'.'
   }
   if(k==='Rally patrol'&&!troops.some(strength))return 'Train a Soldier first.'
+  if((k==='Rally patrol'||s.orders.includes('Rally patrol'))&&
+    homeStrength(s,[...s.orders,k])===0)return 'Leave at least one defender at home to rally.'
   if(materials(s)<price(k))return 'Need '+price(k)+' materials. Try the Vegetable Patch.'
   if(available(s)<cost(k))return 'Need '+cost(k)+' points. Bank points overnight.'
   return ''
+ }
+ function homeStrength(s,orders=s.orders){
+  const trip=orders.find(k=>k in places)
+  let required=trip?places[trip][0]:0,home=0,promotion=orders.includes('Promote Major')
+  for(const a of enlisted(s)){
+   if(promotion&&a.caste==='Soldier'){promotion=false;continue}
+   if(required>0)required-=strength(a)
+   else home+=strength(a)
+  }
+  return home
  }
  function prepare(s,n){
   const log=[],has=k=>n.rooms.includes(k),ordered=k=>s.orders.includes(k)
@@ -128,11 +141,12 @@ const Colony=(()=>{
   if(n.sick&&has('Grooming Spa')&&n.water){n.sick=0;n.water--}
   n.sick=Math.max(0,(n.sick||0)-(has('Infirmary')?1:0))
   if(n.sick){mood-=n.sick;food-=n.sick;log.push(n.sick+' cases of existential mites. Try an Infirmary.')}
+  if(season(s)==='Summer'&&s.day%2===0)n.water=Math.max(0,n.water-1)
   if(!n.water){mood-=10;food-=3;log.push('Dry taps. Collect dew or visit the Vegetable Patch.')}
   if(has('Pheromone Club'))mood+=has('Dormitory')?1:4
   if(has('Grooming Spa')&&has('Dormitory'))mood+=2
   if(tech('Crop rotation')&&has('Fungus garden'))food+=2
-  if(season(s)==='Summer'&&s.day%2===0)n.water=Math.max(0,n.water-1)
+  
   if(season(s)==='Autumn')food++
   if(season(s)==='Winter'&&!tech('Insulated stores'))food-=2
   n.dispatch=log
@@ -415,6 +429,6 @@ const Colony=(()=>{
    'Morale '+s.morale+' → '+n.morale+'.'].filter(Boolean).join(' ')
   return n
  }
- return {events,responses,respond,rooms,wings,moves,places,lessons,studies,season,threat,objective,locked,materials,enlisted,strength,graph,facilities,forecast,cost,fresh,rain,capacity,available,priority,choices,queue,undo,resolve,sites,jobs}
+ return {homeStrength,events,responses,respond,rooms,wings,moves,places,lessons,studies,season,threat,objective,locked,materials,enlisted,strength,graph,facilities,forecast,cost,fresh,rain,capacity,available,priority,choices,queue,undo,resolve,sites,jobs}
 })()
 if(typeof module!=='undefined')module.exports=Colony
