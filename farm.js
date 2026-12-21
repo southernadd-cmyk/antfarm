@@ -1,16 +1,16 @@
 // Camera faces the glass. Coordinates are in glass-panel units, with y down.
 const Farm=(()=>{
  const nodes={
-  Academy:[296,389,'nursery'],Barracks:[440,15,'gate'],Watchtower:[126,-36,'gate'],
+  Academy:[296,389,'nursery'],Barracks:[488,46,'gate'],Watchtower:[111,43,'gate'],
   'Dig west gallery':[-33,204,'pantry'],'Dig east gallery':[660,203,'pantry'],
   'Aphid Ranch':[-37,63,'Dig west gallery'],'Mess Hall':[-161,102,'Dig west gallery'],
   'Pheromone Club':[-161,249,'Dig west gallery'],'Grooming Spa':[54,387,'Dig west gallery'],
   Midden:[-111,394,'Dig west gallery'],Gym:[663,355,'Dig east gallery'],
   'Scent Lab':[777,320,'Dig east gallery'],'Acid sprayer':[782,160,'Dig east gallery'],
-  Drain:[665,62,'Dig east gallery'],Decoy:[772,5,'Dig east gallery'],
-  gate:[310,63],meadow:[217,-20,'gate'],clover:[318,-50,'gate'],log:[421,-20,'gate'],pantry:[282,162,'gate'],nursery:[293,280,'pantry'],
+  Drain:[665,62,'Dig east gallery'],Decoy:[772,48,'Dig east gallery'],
+  gate:[310,63],meadow:[225,24,'gate'],clover:[310,18,'gate'],log:[402,24,'gate'],pantry:[239,151,'gate'],nursery:[212,268,'pantry'],royal:[388,238,'nursery'],
   'upper bank':[99,126,'pantry'],'lower tunnel':[524,183,'gate'],
-  'Fungus garden':[441,119,'pantry'],Dormitory:[95,256,'nursery'],
+  'Fungus garden':[441,119,'pantry'],Dormitory:[61,256,'nursery'],
   Infirmary:[514,293,'nursery'],'Sap trap':[189,58,'gate']
  }
  function pathTo(room){
@@ -63,7 +63,7 @@ const Farm=(()=>{
    for(let i=0;i<6;i++)oval(x+8*Math.cos(i*Math.PI/3),22+8*Math.sin(i*Math.PI/3),8,4,'#fff4cd',i*Math.PI/3)
    oval(x,22,6,6,'#e89517')
   }
-  const rooms=['gate','pantry','nursery',...s.rooms]
+  const rooms=['gate','pantry','nursery','royal',...s.rooms]
   if(s.rooms.some(k=>nodes[k][0]<50||nodes[k][0]>570||nodes[k][1]>320||nodes[k][1]<25)){
    ctx.fillStyle='#603223';ctx.fillRect(0,0,620,360)
    ctx.setTransform(1.13,0,0,1.13,270,130)
@@ -86,7 +86,7 @@ const Farm=(()=>{
   }
   for(const name of rooms){
    const [x,y]=nodes[name]
-   if(name!=='gate')label(x,y+48,({nursery:'Nursery',pantry:'Pantry','upper bank':'Upper store','lower tunnel':'Lower store'})[name]||name)
+   if(name!=='gate')label(x,y+48,({nursery:'Nursery',royal:'Queen',pantry:'Pantry','upper bank':'Upper store','lower tunnel':'Lower store'})[name]||name)
    if(name==='Fungus garden')for(let i=-1;i<=1;i++){
     oval(x+i*20,y,4,10,'#fff4c8');oval(x+i*20,y-8,10,6,'#ca4825')
    }
@@ -121,11 +121,11 @@ const Farm=(()=>{
    function prop(type,tint,x,y,z,a,b,c,rx=0,ry=0,rz=0){
     ;(groups[type]??=[]).push([tint,x,360-y,z,a,b,c,rx,ry,rz])
    }
-   const rooms=['gate','pantry','nursery',...state.rooms,...Object.keys(state.trails||{})]
+   const rooms=['gate','pantry','nursery','royal',...state.rooms,'meadow','clover','log']
    const holes=[]
    for(const name of rooms){
     const [x,y]=nodes[name]
-    holes.push([x,y,name==='gate'?39:62,name==='gate'?32:42])
+    holes.push([x,y,name==='gate'?34:name in {log:1,clover:1,meadow:1}?16:61,name==='gate'?29:name in {log:1,clover:1,meadow:1}?14:39])
     for(const [a,b] of paths[name].slice(-20))holes.push([a,b,19,19])
    }
    // Bin the tunnel footprints so distant soil never scans the full graph.
@@ -151,13 +151,13 @@ const Farm=(()=>{
     const f=Math.min(1,Math.max(0,d/16))
     return f*f*(3-2*f)*(22+4*sin(x*.078)+3*cos(y*.095)+2*cos((x+y)*.33))
    }
-   const ground=new T.PlaneGeometry(1160,890,320,255)
+   const ground=new T.PlaneGeometry(1750,850,430,235)
    const pos=ground.attributes.position,colors=[]
    for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i)+310,y=180-pos.getY(i),d=distance(x,y)
+    const x=pos.getX(i)+310,y=436-pos.getY(i),d=distance(x,y)
     const z=height(d,x,y)
-    pos.setXYZ(i,x,360-y,z+(d<0?.45:2)*R()-1)
-    const color=new T.Color(d<-5?0xe1a364:d<1?0x9e5a35:d<9?0x6b3726:d<18?0x894626:0x593123)
+    pos.setXYZ(i,x,360-y+sin(x*.05)*Math.max(0,4-y*.06),z+(d<0?.45:2)*R()-1)
+    const color=new T.Color(d<-5?0xe1a364:d<1?0x9e5a35:d<9?0x6b3726:d<18?0x894626:[0x623824,0x865034,0x63321e,0x48231c,0x331e1e][Math.min(4,Math.max(0,Math.floor((y+12*sin(x*.023)+9*sin(x*.052+y*.025))/76)))])
     color.multiplyScalar((.69+R()*.47)*(.9+.1*sin(x*.3+sin(y*.2))))
     colors.push(color.r,color.g,color.b)
    }
@@ -167,34 +167,38 @@ const Farm=(()=>{
    dirt.receiveShadow=dirt.castShadow=true
    land.add(dirt)
    for(let i=0;i<4900;i++){
-    const x=R()*870-130,y=R()*590-120,d=distance(x,y),z=height(d,x,y)
+    const x=R()*1120-250,y=R()*580+14,d=distance(x,y),z=height(d,x,y)
     const size=d<0?.18+R()*.56:1+R()**3*6
     prop('stone',[0x42271f,0x8e5134,0x9f6743,0x5e392c,0xd09259][i%5],x,y,z-.55,size*1.3,size,size*.86,R(),R(),R()*6)
-    if(d<21||i%3)continue
-    const moss=sin(x*.046)+cos(y*.052)+sin(x*.019+y*.04)
-    if(moss<.4&&y>70)continue
-    prop('stone',i%2?0x4e7023:0x67862d,x,y,z,9,7,4)
-    for(let j=0;j<8;j++){
-     const a=R()*6.28,k=R()*7,h=3+R()*(y<90?17:7)
-     prop('leaf',[0x719c26,0xa6bf36,0x3c721c,0x628927][j%4],x+k*cos(a),y+k*sin(a),z+h*.58,1.4,.5,h,.8*R(),.8*R(),a)
-    }
    }
-   for(const [x,y] of [[208,255],[368,316],[390,217],[184,113],[410,49],[247,51],[100,204],[530,100],[68,316],[466,248]]){
-    const d=distance(x,y)
-    if(d<18)continue
-    const z=height(d,x,y)
-    for(let i=0;i<7;i++){
-     const a=i*.897
-     prop('leaf',i%2?0x509633:0x2f741e,x+9*cos(a),y-9*sin(a),z+5,13,5,1.3,0,-.4,a)
+   // The cut face is vertical. Distant hedges sit behind the turf and the
+   // nearer stems cast shadows into the entrance.
+   for(let i=0;i<95;i++){
+    const x=R()*1500-450
+    prop('round',i%2?0x8cb957:0x6aa561,x,25+R()*12,-90-R()*55,58,32+R()*36,30)
+   }
+   for(let i=0;i<640;i++){
+    const x=R()*1220-300,h=4+R()*15
+    prop('stone',i%2?0x417127:0x78a227,x,12+sin(x*.05)*3,20,9,6,7)
+    prop('leaf',[0x659625,0x98bb27,0x32662a,0x486d1e][i%4],x,10-h*.65,14,1.9,h,1,0,0,R()-.5)
+   }
+   for(let x=-230;x<900;x+=24+R()*54){
+    const h=23+R()*42
+    prop('leaf',0x396326,x,14-h/2,6,1.8,h*.56,1.9)
+    for(const sign of [-1,1])prop('leaf',0x50892c,x+sign*8,6-h*.38,8,13,4,2,0,0,sign*.59)
+    for(let j=0;j<10;j++){
+     const a=j*PI/5
+     prop('leaf',h>45?0xfff3da:0xffbd22,x+9*cos(a),12-h-9*sin(a),10,8,3.2,2,0,0,a)
     }
-    for(let j=0;j<3;j++){
-     const a=x+j*2,h=15+R()*19,u=x+cos(a)*10,v=y+sin(a)*10
-     prop('leaf',0x5f8722,u,v,z+h/2,.85,.85,h/2)
-     for(let i=0;i<9;i++){
-      const f=i*PI*2/9
-      prop('leaf',j===1?0xffb112:0xfff3cd,u+5*cos(f),v-5*sin(f),z+h,5,2,.9,0,-.3,f)
-     }
-     prop('round',0xec8610,u,v,z+h,3.6,3.6,2.4)
+    prop('round',0xeb8212,x,12-h,13,5,5,3)
+   }
+   for(let i=0;i<42;i++){
+    let x=R()*1120-250
+    for(let j=0;j<16;j++){
+     const y=14+j*7
+     x+=sin(j*.62+i)*3
+     if(distance(x,y)<13)break
+     prop('leaf',0x965034,x,y,height(distance(x,y),x,y)+1,2-j*.1,6,1.4,0,0,sin(j*.62+i)*.4)
     }
    }
    for(const name of rooms){
@@ -226,7 +230,7 @@ const Farm=(()=>{
     if(name==='Dormitory')for(let i=0;i<16;i++)prop('leaf',0x87ac35,x+R()*68-34,y+R()*35-17,1,11,4,1,0,0,R()*6)
     if(name==='Sap trap')for(let i=0;i<14;i++)prop('round',0xf4840a,x+R()*48-24,y+R()*25-12,1,7,5,4)
    }
-   for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,269+i*11,301,3.2,4,7,3.6,0,0,.6*sin(i))
+   for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,189+i*11,275,3.2,4,7,3.6,0,0,.6*sin(i))
    const stores=['pantry',...state.rooms.filter(n=>n==='upper bank'||n==='lower tunnel')]
    for(let i=0;i<state.food;i++){
     const [x,y]=nodes[stores[i<8?0:1+Math.floor((i-8)/4)]]
@@ -251,8 +255,8 @@ const Farm=(()=>{
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,2,1600)
-  scene.background=new T.Color(0xadc999)
-  scene.fog=new T.FogExp2(0xf3d198,.00058)
+  scene.background=new T.Color(0x99daed)
+  scene.fog=new T.FogExp2(0xf3d198,.00028)
   const sun=new T.DirectionalLight(0xffe7b6,2.55)
   sun.position.set(100,420,440)
   sun.target.position.set(310,180,0)
@@ -269,7 +273,7 @@ const Farm=(()=>{
   parts.castShadow=parts.receiveShadow=true
   scene.add(parts)
   let view='Queen',last=-1,focus=null
-  const views={Queen:[293,277,163],Entrance:[310,60,167],Trails:[310,20,358],Pantry:[282,162,168],Nest:[310,177,660]}
+  const views={Queen:[388,238,176],Entrance:[310,46,218],Trails:[310,20,358],Pantry:[239,151,185],Nest:[310,177,660]}
   // A survey ring previews the selected chamber without changing the save.
   const marker=new T.Mesh(new T.TorusGeometry(1,.018,6,72),new T.MeshBasicMaterial({color:0xffdc6d}))
   marker.scale.set(57,39,1)
@@ -296,7 +300,9 @@ const Farm=(()=>{
    rain.instanceMatrix.needsUpdate=true
   }
   function frame(t,state){
-   views.Nest=state.rooms.some(x=>x.startsWith("Dig "))?[310,170,1070]:[310,180,state.rooms.includes("Academy")?810:660]
+   const wide=state.rooms.some(x=>x.startsWith('Dig '))
+   const deep=wide||state.rooms.includes('Academy')
+   views.Nest=[310,deep?174:122,deep?810:660]
    const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
    const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
@@ -309,13 +315,14 @@ const Farm=(()=>{
    focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
    const [x,y,size]=focus
    camera.aspect=width/height
-   const portrait=width<=760&&height>width
-   const dist=size*Math.max(1,1.43/camera.aspect)*(portrait?1.32:1)
-   const tilt=.91-.00042*size
+   const overview=view==='Nest'
+   const span=wide?1130:state.rooms.length?635:472
+   const dist=Math.max(size,(overview?span:Math.min(241,size))/.68/camera.aspect)
+   camera.far=Math.max(2000,dist+500)
+   const tilt=overview?.025:Math.max(.05,.66-.001*size)
    camera.position.set(x,360-y-dist*Math.sin(tilt),dist*Math.cos(tilt))
-   camera.up.set(0,0,1)
+   camera.up.set(0,1,0)
    camera.lookAt(x,360-y,0)
-   camera.setViewOffset(width,height,portrait?0:width*.15,portrait?height*.23:0,width,height)
    camera.updateProjectionMatrix()
   }
   const obj=new T.Object3D(),color=new T.Color()
@@ -387,11 +394,11 @@ const Farm=(()=>{
   function render(state,t){
    build(state);frame(t,state);weather(state,t);signals(state,t)
    parts.count=0
-   insect(293,273,-.24,2.35,.2*Math.sin(t),false,'queen')
+   insect(388,238,-.24,2.35,.2*Math.sin(t),false,'queen')
    for(const ant of state.ants){
     const [x,y,a,food]=position(ant,t)
     if(state.day===1&&ant.id<9){
-     const [u,v,angle]=position({id:ant.id,job:'Patrol',route:['gate','pantry']},t)
+     const [u,v,angle]=position({id:ant.id,job:'Patrol',route:['gate',ant.id%3===0?'royal':ant.id%3===1?'nursery':'pantry']},t)
      insect(u,v,angle,1,t*9+ant.id,false,'worker')
      continue
     }
@@ -402,6 +409,30 @@ const Farm=(()=>{
    parts.instanceMatrix.needsUpdate=true
    parts.instanceColor.needsUpdate=true
    renderer.render(scene,camera)
+   if(canvas.parentElement){
+    const labels=canvas.parentElement.querySelector('.labels')
+    if(labels){
+     const names=view==='Nest'?['royal','pantry','nursery',...state.rooms.filter(x=>!x.startsWith('Dig '))]:[]
+     const key=names.join('|')
+     if(labels.dataset.key!==key){
+      labels.dataset.key=key
+      labels.replaceChildren(...names.map(name=>{
+       const tag=document.createElement('span')
+       tag.textContent=({royal:'Queen',pantry:'Pantry',nursery:'Nursery','upper bank':'Granary','lower tunnel':'Granary'})[name]||name
+       return tag
+      }))
+     }
+     const used=[]
+     names.forEach((name,i)=>{
+      const [a,b]=nodes[name],p=new T.Vector3(a,360-b-42,4).project(camera)
+      const l=width*(p.x+1)/2,h=height*(1-p.y)/2
+      const tag=labels.children[i]
+      tag.style.left=l+'px';tag.style.top=h+'px'
+      tag.hidden=h<0||h>height-25||l<38||l>width-38||used.some(([u,v])=>Math.abs(u-l)<117&&Math.abs(v-h)<26)
+      if(!tag.hidden)used.push([l,h])
+     })
+    }
+   }
   }
   render.camera=(name,snap)=>{view=name;if(snap)last=-1}
   return render
@@ -414,10 +445,11 @@ const Farm=(()=>{
    render=null
    cancelAnimationFrame(frame)
    canvas.hidden=true
+   canvas.parentElement?.querySelector(".labels")?.replaceChildren()
    if(!state)return
    paint(ctx,state)
    for(const ant of [...state.ants,{id:-1}]){
-    const [x,y,a]=ant.id===-1?[293,273,0]:position(ant,0)
+    const [x,y,a]=ant.id===-1?[388,238,0]:position(ant,0)
     ctx.save();ctx.translate(x,y);ctx.rotate(a)
     if(ant.id===-1)ctx.scale(2,2)
     ctx.fillStyle='#331716'
@@ -442,8 +474,10 @@ const Farm=(()=>{
   globalThis.addEventListener?.('resize',()=>{if(state)update(state)})
   canvas.addEventListener('webglcontextlost',fallback)
   document.addEventListener('visibilitychange',()=>{if(state)update(state)})
+  let current
   function camera(name){
-   if(!render)return
+   if(!render||current===name)return
+   current=name
    render.camera(name,still)
    if(still)update(state)
   }
