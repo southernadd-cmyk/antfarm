@@ -147,28 +147,86 @@ const Farm=(()=>{
     }
     return d+2*sin(.17*x+.09*y)+1.3*cos(.23*y-.1*x)
    }
+   // Slice the soil at the excavation boundary. Each shared edge is cut once.
+   // Loft successive wall rings from the chamber bed to the lip of the cut.
    function height(d,x,y){
-    const f=Math.min(1,Math.max(0,d/16))
-    return f*f*(3-2*f)*(22+4*sin(x*.078)+3*cos(y*.095)+2*cos((x+y)*.33))
+    if(d<=0)return -.55
+    return 34+2*sin(x*.078)+1.7*cos(y*.095)+cos((x+y)*.33)
    }
-   const ground=new T.PlaneGeometry(1750,850,430,235)
-   const pos=ground.attributes.position,colors=[]
-   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i)+310,y=436-pos.getY(i),d=distance(x,y)
-    const z=height(d,x,y)
-    pos.setXYZ(i,x,360-y+sin(x*.05)*Math.max(0,4-y*.06),z+(d<0?.45:2)*R()-1)
-    const color=new T.Color(d<-5?0xe1a364:d<1?0x9e5a35:d<9?0x6b3726:d<18?0x894626:[0x623824,0x865034,0x63321e,0x48231c,0x331e1e][Math.min(4,Math.max(0,Math.floor((y+12*sin(x*.023)+9*sin(x*.052+y*.025))/76)))])
-    color.multiplyScalar((.69+R()*.47)*(.9+.1*sin(x*.3+sin(y*.2))))
-    colors.push(color.r,color.g,color.b)
+   const verts=[],colors=[],faces=[],joins=new Map(),grid=[]
+   function vertex(x,y,z,hex,shade){
+    const c=new T.Color(hex).multiplyScalar(shade)
+    colors.push(c.r,c.g,c.b)
+    return verts.push(x,360-y,z)/3-1
    }
+   function soil(x,y){
+    const layer=y+9*sin(x*.022)+7*sin(x*.044+y*.016)
+    return [0x76412b,0x955537,0x76422b,0x573027,0x41242a][Math.min(4,Math.max(0,Math.floor(layer/76)))]
+   }
+   const cols=420,rows=185
+   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const x=310+(i-cols/2)*4,y=11+j*4+sin(x*.05)*3*Math.max(0,1-j/12)
+    const d=distance(x,y)-3,out=d>0
+    const z=height(d,x,y)+(R()-.5)*(out?1.4:.5)
+    const shade=out?.78+.27*R():.44+.51*Math.min(1,-d/15)+.12*R()
+    const id=vertex(x,y,z,out?soil(x,y):0xefad64,shade)
+    grid.push({id,x,y,d,out})
+   }
+   function join(a,b){
+    if(a.id>b.id)return join(b,a)
+    const key=a.id*grid.length+b.id
+    if(joins.has(key))return joins.get(key)
+    const t=a.d/(a.d-b.d),x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y)
+    const dx=distance(x+2,y)-distance(x-2,y),dy=distance(x,y+2)-distance(x,y-2)
+    const length=Math.max(1,Math.hypot(dx,dy)),top=height(1,x,y)
+    const ring=[]
+    for(const [r,z,c] of [[0,-.55,0x955435],[4,3,0xad6131],[7,10,0x914428],[8,19,0x6e3323],[6,26,0x88462a],[3,top-2,0xab6840],[0,top,soil(x,y)]]){
+     ring.push(vertex(x+r*dx/length,y+r*dy/length,z,c,.84+.19*R()))
+    }
+    joins.set(key,ring)
+    return ring
+   }
+   function triangle(a,b,c){
+    if(a.out===b.out&&b.out===c.out){faces.push(a.id,b.id,c.id);return}
+    if(a.out===b.out)return triangle(c,a,b)
+    if(a.out===c.out)return triangle(b,c,a)
+    const u=join(a,b),v=join(a,c),i=a.out?6:0,k=6-i
+    faces.push(a.id,u[i],v[i],u[k],b.id,c.id,u[k],c.id,v[k])
+    for(let j=0;j<6;j++){
+     const l=a.out?6-j:j,h=l+(a.out?-1:1)
+     faces.push(v[l],u[l],u[h],v[l],u[h],v[h])
+    }
+   }
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const a=j*(cols+1)+i,b=a+cols+1
+    triangle(grid[a],grid[b],grid[a+1])
+    triangle(grid[a+1],grid[b],grid[b+1])
+   }
+   // A continuous grassy shelf extends behind the cut, open at the entrance.
+   for(let i=0;i<cols;i++){
+    const a=grid[i],b=grid[i+1]
+    if(!a.out||!b.out){
+     // Exposed ground behind each foraging path.
+     const p=vertex(a.x,a.y,-235,0x729438,1),q=vertex(b.x,b.y,-235,0x729438,1)
+     const l=vertex(a.x,a.y,-1,0xc18b47,1),r=vertex(b.x,b.y,-1,0xc18b47,1)
+     faces.push(l,r,p,p,r,q)
+     continue
+    }
+    const p=vertex(a.x,a.y,-235,0x628139,1),q=vertex(b.x,b.y,-235,0x628139,1)
+    const l=vertex(a.x,a.y,height(1,a.x,a.y),0x82a838,1),r=vertex(b.x,b.y,height(1,b.x,b.y),0x82a838,1)
+    faces.push(l,r,p,p,r,q)
+   }
+   const ground=new T.BufferGeometry()
+   ground.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+   ground.setIndex(faces)
    ground.setAttribute('color',new T.Float32BufferAttribute(colors,3))
    ground.computeVertexNormals()
    const dirt=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1}))
    dirt.receiveShadow=dirt.castShadow=true
    land.add(dirt)
    for(let i=0;i<4900;i++){
-    const x=R()*1120-250,y=R()*580+14,d=distance(x,y),z=height(d,x,y)
-    const size=d<0?.18+R()*.56:1+R()**3*6
+    const x=R()*1120-250,y=R()*580+14,d=distance(x,y)-3,z=height(d,x,y)
+    const size=d<0?.18+R()*.56:1+R()**3*4
     prop('stone',[0x42271f,0x8e5134,0x9f6743,0x5e392c,0xd09259][i%5],x,y,z-.55,size*1.3,size,size*.86,R(),R(),R()*6)
    }
    // The cut face is vertical. Distant hedges sit behind the turf and the
@@ -177,9 +235,14 @@ const Farm=(()=>{
     const x=R()*1500-450
     prop('round',i%2?0x8cb957:0x6aa561,x,25+R()*12,-90-R()*55,58,32+R()*36,30)
    }
+   for(let i=0;i<1400;i++){
+    const x=R()*1220-300,z=25-R()*240,h=4+R()*10
+    if(Math.abs(x-310)<24)continue
+    prop('leaf',i%2?0x76aa2a:0x468534,x,8-h*.5,z,2,h,2,0,0,R()-.5)
+   }
    for(let i=0;i<640;i++){
     const x=R()*1220-300,h=4+R()*15
-    prop('stone',i%2?0x417127:0x78a227,x,12+sin(x*.05)*3,20,9,6,7)
+    prop('stone',i%2?0x417127:0x78a227,x,12+sin(x*.05)*3,33,9,6,7)
     prop('leaf',[0x659625,0x98bb27,0x32662a,0x486d1e][i%4],x,10-h*.65,14,1.9,h,1,0,0,R()-.5)
    }
    for(let x=-230;x<900;x+=24+R()*54){
@@ -238,6 +301,15 @@ const Farm=(()=>{
     if(name==='Dormitory')for(let i=0;i<16;i++)prop('leaf',0x87ac35,x+R()*68-34,y+R()*35-17,1,11,4,1,0,0,R()*6)
     if(name==='Sap trap')for(let i=0;i<14;i++)prop('round',0xf4840a,x+R()*48-24,y+R()*25-12,1,7,5,4)
    }
+   // Bent stems cradle the brood and a raised leaf bed supports the queen.
+   for(let i=0;i<25;i++){
+    const a=2*PI*i/25
+    prop('leaf',i%2?0xe4a241:0xa8572a,212+34*cos(a),273+15*sin(a),1,2,8,2,0,0,-a)
+   }
+   for(let i=0;i<12;i++){
+    const a=2*PI*i/12
+    prop('leaf',i%2?0xd48a2c:0xffc957,388+24*cos(a),238+14*sin(a),.2,14,6,1,0,0,-a)
+   }
    for(let i=0;i<state.brood.length;i++)prop('round',0xffebc6,189+i*11,275,3.2,4,7,3.6,0,0,.6*sin(i))
    const stores=['pantry',...state.rooms.filter(n=>n==='upper bank'||n==='lower tunnel')]
    for(let i=0;i<state.food;i++){
@@ -291,15 +363,15 @@ const Farm=(()=>{
   rain.frustumCulled=false
   scene.add(rain)
   const drop=new T.Object3D()
-  drop.rotation.x=1.45
+  drop.rotation.x=0
   drop.rotation.z=.14
   function weather(state,t){
    rain.visible=state.day===7||state.day===1||(state.day>7&&state.seed%3===0)
    if(!rain.visible)return
    rain.count=state.day===7?550:170
    for(let i=0;i<rain.count;i++){
-    const z=165-(i*93.61+t*205)%165
-    drop.position.set((i*263.54)%680-30+z*.14,(i*73.7)%400-30,z)
+    const altitude=165-(i*93.61+t*205)%165
+    drop.position.set((i*263.54)%680-30+altitude*.14,357+altitude,30-(i*73.7)%175)
     const fade=Math.min(1,Math.max(.0001,(drop.position.distanceTo(camera.position)-65)/55))
     drop.scale.setScalar(fade)
     drop.updateMatrix()
@@ -310,25 +382,26 @@ const Farm=(()=>{
   function frame(t,state){
    const wide=state.rooms.some(x=>x.startsWith('Dig '))
    const deep=wide||state.rooms.includes('Academy')
-   views.Nest=[310,deep?174:122,deep?810:660]
+   views.Nest=[310,deep?182:138,deep?865:694]
    const width=canvas.clientWidth||1280,height=canvas.clientHeight||720
    const ratio=Math.min(1.5,globalThis.devicePixelRatio||1,1800/width)
    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))renderer.setSize(Math.floor(width*ratio),Math.floor(height*ratio),false)
    const site=nodes[view]
    marker.visible=!!site
-   if(site)marker.position.set(site[0],360-site[1],32)
-   const target=site?[site[0],site[1]+18,225]:views[view]||views.Nest
+   if(site)marker.position.set(site[0],360-site[1],47)
+   const aim=site?[site[0],site[1]+18,225]:views[view]||views.Nest
+   const overview=view==='Nest',surface=view==='Entrance'||view==='Trails'
+   const span=wide?1130:state.rooms.length?635:472
+   const pitch=overview?-.215:surface?-.33:Math.max(.05,.66-.001*aim[2])
+   const target=[...aim,pitch,overview?.14:0,overview?span:Math.min(241,aim[2])]
    const blend=last<0||t<=last?1:1-Math.exp(-6*(t-last))
    last=t
    focus=focus?focus.map((x,i)=>x+(target[i]-x)*blend):target
-   const [x,y,size]=focus
+   const [x,y,size,tilt,yaw,extent]=focus
    camera.aspect=width/height
-   const overview=view==='Nest'
-   const span=wide?1130:state.rooms.length?635:472
-   const dist=Math.max(size,(overview?span:Math.min(241,size))/.68/camera.aspect)
+   const dist=Math.max(size,extent/.68/camera.aspect)
    camera.far=Math.max(2000,dist+500)
-   const tilt=overview?.025:Math.max(.05,.66-.001*size)
-   camera.position.set(x,360-y-dist*Math.sin(tilt),dist*Math.cos(tilt))
+   camera.position.set(x+dist*Math.sin(yaw)*Math.cos(tilt),360-y-dist*Math.sin(tilt),dist*Math.cos(tilt)*Math.cos(yaw))
    camera.up.set(0,1,0)
    camera.lookAt(x,360-y,0)
    camera.updateProjectionMatrix()
