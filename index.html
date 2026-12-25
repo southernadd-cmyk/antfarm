@@ -110,8 +110,8 @@ function paint(){
  const buttons=$('nav').children
  Array.from(buttons).forEach((b,i)=>b.classList.toggle('active',i===pos))
  const label=buttons[pos]?.scanName
- $('#status').textContent=paused?'Paused · Enter to resume':label||'Between choices'
- $('#hint').textContent=manual?'Space moves · Enter selects':'Enter selects · Space pauses'
+ $('#status').textContent=paused?'Paused · Press your switch to resume':label||'Between choices'
+ $('#hint').textContent=manual?'Next switch moves · Select switch chooses':'Wait for the highlight · Press your switch to choose'
  if(label&&!paused){
   buttons[pos].scrollIntoView({block:'nearest'})
   say(label+(buttons[pos].recommended?', recommended':''))
@@ -170,7 +170,7 @@ function show(title,info,choices,view){
   $('nav').append(b)
  }
  $('#heading').focus({preventScroll:true})
- say(title+'. '+info+'. '+(welcome?'Enter selects. Space pauses automatic scanning.':spoken))
+ say(title+'. '+info+'. '+(welcome?(manual?'Use your Next switch to move and your Select switch to choose.':'Wait for your choice to be highlighted, then press your switch.'):spoken))
  paint()
 }
 const C=Colony
@@ -204,7 +204,7 @@ function setup(){
  const returning=state.day>1||state.orders.length
  const intro=returning?'Resume day '+state.day+' of your colony. Your orders are saved.':
  'You run a colony of 12 ants. Feed the brood, grow the nest and defend the queen. Take as long as you like.'
- show(returning?'Welcome back':'Your first colony',intro+' One switch: wait, then press Enter. Two switches: Space moves, Enter selects. Or click any choice.',[
+ show(returning?'Welcome back':'Your first colony',intro+' One switch: wait for your choice to light up, then press your switch. Two switches: Next switch moves, Select switch chooses. Or click any choice.',[
  ['One switch · automatic',()=>{manual=false;start()}],
  ['Two switches · manual',()=>{manual=true;start()}],
  ['Colony slot · '+slot,()=>{slot=slot%4+1;load();setup()}],
