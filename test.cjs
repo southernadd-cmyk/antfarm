@@ -16,7 +16,14 @@ for(const manual of [false,true]){
   assert.equal(nodes['#status'].textContent,name)
   key('Enter')
  }
+ assert.doesNotMatch(nodes['#note'].textContent,/\b(?:Space|Enter|Esc|Tab)\b/)
  pick(manual?'Two switches · manual':'One switch · automatic',false)
+ assert.equal(nodes['#hint'].textContent,manual?'Next switch moves · Select switch chooses':'Wait for the highlight · Press your switch to choose')
+ if(!manual){
+  key(' ')
+  assert.equal(nodes['#status'].textContent,'Paused · Press your switch to resume')
+  key('Enter')
+ }
  pick("Build granary");pick("Back");pick("Back");pick("Back")
  pick("Colony");pick("Watch colony");pick("Nest");pick("Entrance");pick("Pantry");pick("Queen");pick("Back");pick("Back")
  for(const name of ['Build','Food','Granary · 2 points','Upper bank · dry','Confirm'])pick(name)
